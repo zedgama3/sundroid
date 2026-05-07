@@ -1,20 +1,12 @@
 package uk.co.sundroid.activity.location
 
-import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.AlertDialog
-import android.content.Intent
-import android.content.pm.PackageManager.PERMISSION_DENIED
-import android.content.pm.PackageManager.PERMISSION_GRANTED
-import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.Fragment
+import androidx.core.os.BundleCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.maps.CameraUpdateFactory.newLatLng
 import com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom
 import com.google.android.gms.maps.GoogleMap
@@ -25,6 +17,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import uk.co.sundroid.AbstractFragment
+import uk.co.sundroid.R
 import uk.co.sundroid.R.drawable
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.databinding.LocMapBinding
@@ -34,10 +27,11 @@ import uk.co.sundroid.domain.MapType
 import uk.co.sundroid.util.location.Geocoder
 import uk.co.sundroid.util.location.LatitudeLongitude
 import uk.co.sundroid.util.prefs.Prefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindowClickListener {
-
-    private val handler = Handler()
 
     private var map: GoogleMap? = null
     private var mapCentre: LatLng? = null
@@ -49,20 +43,6 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         restoreInstanceState(savedInstanceState)
-
-        if (ContextCompat.checkSelfPermission(requireContext(), ACCESS_FINE_LOCATION) != PERMISSION_GRANTED) {
-            if (ActivityCompat.shouldShowRequestPermissionRationale(requireActivity(), ACCESS_FINE_LOCATION)) {
-                AlertDialog.Builder(requireContext()).apply {
-                    setTitle("Permission required")
-                    setMessage("Sundroid needs permission to look up location names and time zones. Proceed?")
-                    setPositiveButton(android.R.string.yes) { _, _ -> requestPermissions(arrayOf(ACCESS_FINE_LOCATION), REQUEST_LOCATION) }
-                    setNegativeButton(android.R.string.no, null)
-                    setIcon(android.R.drawable.ic_dialog_info)
-                }.show()
-            } else {
-                requestPermissions(arrayOf(ACCESS_FINE_LOCATION), REQUEST_LOCATION)
-            }
-        }
     }
 
     override fun onResume() {
@@ -83,39 +63,11 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
         return LocMapBinding.inflate(inflater).root
     }
 
-    override fun onAttachFragment(child: Fragment) {
-        super.onAttachFragment(child)
-        (child as? SupportMapFragment)?.getMapAsync {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        (childFragmentManager.findFragmentById(R.id.map) as? SupportMapFragment)?.getMapAsync {
             map = it
             setUpMap(it)
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        // If request is cancelled, the result arrays are empty.
-        if (requestCode == REQUEST_LOCATION && grantResults.isNotEmpty()) {
-            if (grantResults[0] == PERMISSION_DENIED) {
-                // Show alert only if this is the first time the user has denied permission,
-                // later calls to this method happen without interaction if they selected
-                // "always deny".
-                if (!Prefs.mapLocationPermissionDenied(requireContext())) {
-                    Prefs.setMapLocationPermissionDenied(requireContext(), true)
-                    AlertDialog.Builder(requireContext()).apply {
-                        setTitle("Permission denied")
-                        setMessage("Location name and time zone lookup will be unavailable. To fix this, you can grant this app location permission from Android settings.")
-                        setPositiveButton(android.R.string.ok, null)
-                        setNeutralButton("Permissions") { _, _ ->
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                            val uri: Uri = Uri.fromParts("package", requireContext().packageName, null)
-                            intent.data = uri
-                            startActivity(intent)
-                        }
-                    }.show()
-                }
-            } else if (grantResults[0] == PERMISSION_GRANTED) {
-                // Unset denied flag so next time permission is denied, the alert is displayed again
-                Prefs.setMapLocationPermissionDenied(requireContext(), false)
-            }
         }
     }
 
@@ -135,8 +87,8 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
             try {
                 mapCentre = LatLng(state.getDouble("mapCentreLat"), state.getDouble("mapCentreLon"))
                 mapZoom = state.getFloat("mapZoom")
-                mapLocation = state.getSerializable("mapLocation") as LatitudeLongitude
-                mapLocationDetails = state.getSerializable("mapLocationDetails") as LocationDetails
+                mapLocation = BundleCompat.getSerializable(state, "mapLocation", LatitudeLongitude::class.java)
+                mapLocationDetails = BundleCompat.getSerializable(state, "mapLocationDetails", LocationDetails::class.java)
             } catch (e: Exception) {
                 // Default map
             }
@@ -197,7 +149,12 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
     }
 
     private fun startPointLookup(location: LatitudeLongitude) {
-        Thread { updateLocationDetails(Geocoder.getLocationDetails(location, requireContext())) }.start()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val locationDetails = withContext(Dispatchers.IO) {
+                Geocoder.getLocationDetails(location, requireContext().applicationContext)
+            }
+            updateLocationDetails(locationDetails)
+        }
     }
 
     private fun updateLocationDetails(locationDetails: LocationDetails?) {
@@ -211,7 +168,7 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
         }
         mapLocationDetails = locationDetails
         if (mapMarker != null) {
-            handler.post { mapMarker?.showInfoWindow() }
+            mapMarker?.showInfoWindow()
         }
     }
 
@@ -256,10 +213,6 @@ class LocationMapFragment : AbstractFragment(), OnMapClickListener, OnInfoWindow
             }
         }
         builder.show()
-    }
-
-    companion object {
-        private const val REQUEST_LOCATION = 1234
     }
 
 }

@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
-import uk.co.sundroid.activity.data.fragments.AbstractMonthFragment
 import uk.co.sundroid.databinding.DialogMonthpickerBinding
 import uk.co.sundroid.util.time.shortMonths
 import java.util.*
@@ -55,10 +54,10 @@ class MonthPickerFragment : DialogFragment() {
     }
 
     private fun set(calendar: Calendar) {
-        val target = targetFragment
-        if (target is AbstractMonthFragment<*>) {
-            target.calendarSet(calendar.get(YEAR), calendar.get(MONTH), target.getDateCalendar().get(DAY_OF_MONTH))
-        }
+        parentFragmentManager.setFragmentResult(REQUEST_KEY, Bundle().apply {
+            putInt(ARG_YEAR, calendar.get(YEAR))
+            putInt(ARG_MONTH, calendar.get(MONTH))
+        })
     }
 
     private fun restore(bundle: Bundle?) {
@@ -73,6 +72,10 @@ class MonthPickerFragment : DialogFragment() {
     }
 
     companion object {
+        const val REQUEST_KEY = "uk.co.sundroid.MONTH_PICKED"
+        const val ARG_YEAR = "year"
+        const val ARG_MONTH = "month"
+
         fun newInstance(calendar: Calendar): MonthPickerFragment {
             return MonthPickerFragment().apply {
                 arguments = save(calendar)

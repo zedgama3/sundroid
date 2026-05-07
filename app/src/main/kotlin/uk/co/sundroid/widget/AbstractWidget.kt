@@ -18,7 +18,7 @@ abstract class AbstractWidget : AppWidgetProvider() {
     protected abstract val widgetClass: Class<*>
 
     /**
-     * Scheduled refresh: start unforced refresh (uses cached location if fresh) and reset tap action.
+     * Scheduled refresh: render from the widget's saved location and reset tap action.
      */
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         d(TAG, "onUpdate: " + arrayString(ids))
@@ -36,8 +36,7 @@ abstract class AbstractWidget : AppWidgetProvider() {
     }
 
     /**
-     * When a widget is deleted, delete the location and preferences associated with it. The single
-     * alarm will be left scheduled if there are no widgets left, but cleared at the next reboot.
+     * When a widget is deleted, delete the location and preferences associated with it.
      */
     override fun onDeleted(context: Context, ids: IntArray) {
         d(TAG, "onDeleted: " + arrayString(ids))
@@ -50,7 +49,6 @@ abstract class AbstractWidget : AppWidgetProvider() {
         super.onDeleted(context, ids)
     }
 
-    abstract fun showLocating(context: Context, id: Int)
     abstract fun showError(context: Context, id: Int, message: String)
     abstract fun showData(context: Context, id: Int, location: LocationDetails, calendar: Calendar)
 

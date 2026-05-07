@@ -8,9 +8,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.DatePicker
-import kotlinx.android.synthetic.main.inc_datebar.*
-import kotlinx.android.synthetic.main.inc_zonebutton.*
+import uk.co.sundroid.R
 import uk.co.sundroid.activity.Page
+import uk.co.sundroid.databinding.IncDatebarBinding
 import uk.co.sundroid.util.view.ButtonDragGestureDetector
 import uk.co.sundroid.util.view.ButtonDragGestureDetector.ButtonDragGestureDetectorListener
 import java.text.SimpleDateFormat
@@ -23,6 +23,7 @@ abstract class AbstractDayFragment : AbstractDataFragment() {
 
     private val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.US)
     private val weekdayFormat = SimpleDateFormat("EEEE", Locale.US)
+    private var dateBinding: IncDatebarBinding? = null
 
     protected abstract val layout: Int
 
@@ -31,9 +32,16 @@ abstract class AbstractDayFragment : AbstractDataFragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        dateBinding = IncDatebarBinding.bind(view.findViewById(R.id.incDateBar))
         initGestures()
         updateDate()
         updateData(view)
+    }
+
+    override fun onDestroyView() {
+        dateBinding = null
+        super.onDestroyView()
     }
 
     override fun update(dateChanged: Boolean, timeChanged: Boolean) {
@@ -60,11 +68,12 @@ abstract class AbstractDayFragment : AbstractDataFragment() {
         }
         val dateDetector = GestureDetector(requireContext(), ButtonDragGestureDetector(dateListener, requireContext()))
 
-        datePrev.setOnClickListener { calendarDiff(DAY_OF_MONTH, -1) }
-        dateNext.setOnClickListener { calendarDiff(DAY_OF_MONTH, 1) }
-        zoneButton?.setOnClickListener { setPage(Page.TIME_ZONE) }
-        dateButton.setOnClickListener { showDatePicker() }
-        dateButton.setOnTouchListener { _, e -> dateDetector.onTouchEvent(e) }
+        val b = dateBinding ?: return
+        b.datePrev.setOnClickListener { calendarDiff(DAY_OF_MONTH, -1) }
+        b.dateNext.setOnClickListener { calendarDiff(DAY_OF_MONTH, 1) }
+        zoneBinding()?.root?.setOnClickListener { setPage(Page.TIME_ZONE) }
+        b.dateButton.setOnClickListener { showDatePicker() }
+        b.dateButton.setOnTouchListener { _, e -> dateDetector.onTouchEvent(e) }
     }
 
     private fun updateDate() {
@@ -74,8 +83,8 @@ abstract class AbstractDayFragment : AbstractDataFragment() {
         weekdayFormat.timeZone = calendar.timeZone
         val date = dateFormat.format(Date(calendar.timeInMillis))
         val weekday = weekdayFormat.format(Date(calendar.timeInMillis))
-        dateDMY.text = date
-        dateWeekday.text = weekday
+        dateBinding?.dateDMY?.text = date
+        dateBinding?.dateWeekday?.text = weekday
     }
 
     private fun showDatePicker() {

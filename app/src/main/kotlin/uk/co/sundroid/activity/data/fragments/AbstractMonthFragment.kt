@@ -5,10 +5,10 @@ import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import kotlinx.android.synthetic.main.inc_monthbar.*
-import kotlinx.android.synthetic.main.inc_zonebutton.*
+import uk.co.sundroid.R
 import uk.co.sundroid.activity.Page
 import uk.co.sundroid.activity.data.fragments.dialogs.date.MonthPickerFragment
+import uk.co.sundroid.databinding.IncMonthbarBinding
 import uk.co.sundroid.util.view.ButtonDragGestureDetector
 import uk.co.sundroid.util.view.ButtonDragGestureDetector.ButtonDragGestureDetectorListener
 import java.text.SimpleDateFormat
@@ -18,6 +18,7 @@ import java.util.Calendar.*
 abstract class AbstractMonthFragment<T> : AbstractDataFragment() {
 
     private val monthFormat = SimpleDateFormat("MMMM yyyy", Locale.US)
+    private var monthBinding: IncMonthbarBinding? = null
 
     protected abstract val layout: Int
 
@@ -26,9 +27,23 @@ abstract class AbstractMonthFragment<T> : AbstractDataFragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        monthBinding = IncMonthbarBinding.bind(view.findViewById(R.id.incMonthBar))
+        parentFragmentManager.setFragmentResultListener(MonthPickerFragment.REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
+            calendarSet(
+                    bundle.getInt(MonthPickerFragment.ARG_YEAR),
+                    bundle.getInt(MonthPickerFragment.ARG_MONTH),
+                    getDateCalendar().get(DAY_OF_MONTH)
+            )
+        }
         initGestures()
         updateMonth()
         updateData(view)
+    }
+
+    override fun onDestroyView() {
+        monthBinding = null
+        super.onDestroyView()
     }
 
     override fun update(dateChanged: Boolean, timeChanged: Boolean) {
@@ -49,24 +64,24 @@ abstract class AbstractMonthFragment<T> : AbstractDataFragment() {
         }
         val monthDetector = GestureDetector(requireContext(), ButtonDragGestureDetector(monthListener, requireContext()))
 
-        monthPrev.setOnClickListener { calendarDiff(MONTH, -1) }
-        monthNext.setOnClickListener { calendarDiff(MONTH, 1) }
-        zoneButton?.setOnClickListener { setPage(Page.TIME_ZONE) }
-        monthButton.setOnClickListener { showMonthPicker() }
-        monthButton.setOnTouchListener { _, event -> monthDetector.onTouchEvent(event) }
+        val b = monthBinding ?: return
+        b.monthPrev.setOnClickListener { calendarDiff(MONTH, -1) }
+        b.monthNext.setOnClickListener { calendarDiff(MONTH, 1) }
+        zoneBinding()?.root?.setOnClickListener { setPage(Page.TIME_ZONE) }
+        b.monthButton.setOnClickListener { showMonthPicker() }
+        b.monthButton.setOnTouchListener { _, event -> monthDetector.onTouchEvent(event) }
     }
 
     private fun updateMonth() {
         updateTimeZone()
         val calendar = getDateCalendar()
         monthFormat.timeZone = calendar.timeZone
-        month.text = monthFormat.format(Date(calendar.timeInMillis))
+        monthBinding?.month?.text = monthFormat.format(Date(calendar.timeInMillis))
     }
 
     private fun showMonthPicker() {
         val monthPickerFragment = MonthPickerFragment.newInstance(getDateCalendar())
-        monthPickerFragment.setTargetFragment(this, 0)
-        monthPickerFragment.show(requireFragmentManager(), "monthPicker")
+        monthPickerFragment.show(parentFragmentManager, "monthPicker")
     }
 
     protected abstract fun updateData(view: View)

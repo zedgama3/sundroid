@@ -1,7 +1,7 @@
 package uk.co.sundroid.util
 
-import android.text.Html
 import android.text.Spanned
+import androidx.core.text.HtmlCompat
 import kotlin.math.max
 
 fun isEmpty(string: String?): Boolean {
@@ -21,7 +21,7 @@ fun zeroPad(number: Int, length: Int): String {
 }
 
 fun html(html: String): Spanned {
-    return Html.fromHtml(html)
+    return HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY)
 }
 
 fun arrayString(array: IntArray): String? {

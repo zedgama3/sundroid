@@ -217,8 +217,8 @@ object SunCalculator {
         val sin4l0 = sin(4.0 * degToRad(l0))
         val sin2m  = sin(2.0 * degToRad(m))
 
-        val etime = y * sin2l0 - 2.0 * e * sinm + 4.0 * e * y * sinm * cos2l0
-                - 0.5 * y * y * sin4l0 - 1.25 * e * e * sin2m
+        val etime = y * sin2l0 - 2.0 * e * sinm + 4.0 * e * y * sinm * cos2l0 -
+                0.5 * y * y * sin4l0 - 1.25 * e * e * sin2m
 
         return radToDeg(etime)*4.0    // in minutes of time
     }
@@ -390,36 +390,35 @@ object SunCalculator {
         val solarNoon = calcSolNoonUTC(julianCent, longitude)
         val transit = createCalendar(dateMidnightUtc, solarNoon, dateMidnight.timeZone)
         val solarNoonPosition = calcPosition(location, transit)
-        sunDay.transit = transit
-        sunDay.transitAppElevation = solarNoonPosition.appElevation
+        sunDay.addTransit(transit, solarNoonPosition.appElevation, solarNoonPosition.azimuth)
 
         if (events.isEmpty() || events.contains(RISESET)) {
             val sunrise = calcUpUTC(julianDay, latitude, longitude, 90.833)
+            var riseTime: Calendar? = null
             if (!sunrise.isNaN()) {
-                sunDay.rise = createCalendar(dateMidnightUtc, sunrise, dateMidnight.timeZone)
+                riseTime = createCalendar(dateMidnightUtc, sunrise, dateMidnight.timeZone)
             }
             val sunset = calcDownUTC(julianDay, latitude, longitude, 90.833)
+            var setTime: Calendar? = null
             if (!sunset.isNaN()) {
-                sunDay.set = createCalendar(dateMidnightUtc, sunset, dateMidnight.timeZone)
+                setTime = createCalendar(dateMidnightUtc, sunset, dateMidnight.timeZone)
             }
-            sunDay.rise?.let {
+            riseTime?.let {
                 val risePosition = calcPosition(location, it)
-                sunDay.riseAzimuth = risePosition.azimuth
                 val event = BodyDayEvent(RISESET, RISING, it, risePosition.azimuth)
                 sunDay.addEvent(event)
             }
-            sunDay.set?.let {
+            setTime?.let {
                 val setPosition = calcPosition(location, it)
-                sunDay.setAzimuth = setPosition.azimuth
                 val event = BodyDayEvent(RISESET, DESCENDING, it, setPosition.azimuth)
                 sunDay.addEvent(event)
             }
-            if (sunDay.rise != null && sunDay.set != null) {
+            if (riseTime != null && setTime != null) {
                 sunDay.uptimeHours = (sunset - sunrise)/60.0
-            } else if (sunDay.rise == null || sunDay.set == null) {
+            } else if (riseTime == null || setTime == null) {
                 sunDay.uptimeHours = 24.0
             }
-            if (sunDay.rise == null && sunDay.set == null) {
+            if (riseTime == null && setTime == null) {
                 if (solarNoonPosition.appElevation > 0) {
                     sunDay.riseSetType = RiseSetType.RISEN
                     sunDay.uptimeHours = 24.0
@@ -450,16 +449,10 @@ object SunCalculator {
                 if (solarNoonPosition.appElevation > -5.9) {
                     sunDay.civType = TwilightType.LIGHT
                     sunDay.eventType[CIVIL] = RiseSetType.RISEN
-                    sunDay.civHours = 24.0
                 } else {
                     sunDay.civType = TwilightType.DARK
                     sunDay.eventType[CIVIL] = RiseSetType.SET
-                    sunDay.civHours = 0.0
                 }
-            } else if (sunDay.civDawn == null || sunDay.civDusk == null) {
-                sunDay.civHours = 24.0
-            } else {
-                sunDay.civHours = (civDusk - civDawn) / 60
             }
         }
         
@@ -482,16 +475,10 @@ object SunCalculator {
                 if (solarNoonPosition.appElevation > -11.9) {
                     sunDay.ntcType = TwilightType.LIGHT
                     sunDay.eventType[NAUTICAL] = RiseSetType.RISEN
-                    sunDay.ntcHours = 24.0
                 } else {
                     sunDay.ntcType = TwilightType.DARK
                     sunDay.eventType[NAUTICAL] = RiseSetType.SET
-                    sunDay.ntcHours = 0.0
                 }
-            } else if (sunDay.ntcDawn == null || sunDay.ntcDusk == null) {
-                sunDay.ntcHours = 24.0
-            } else {
-                sunDay.ntcHours = (ntcDusk - ntcDawn) / 60
             }
         }
 
@@ -514,16 +501,10 @@ object SunCalculator {
                 if (solarNoonPosition.appElevation > -17.9) {
                     sunDay.astType = TwilightType.LIGHT
                     sunDay.eventType[ASTRONOMICAL] = RiseSetType.RISEN
-                    sunDay.astHours = 24.0
                 } else {
                     sunDay.astType = TwilightType.DARK
                     sunDay.eventType[ASTRONOMICAL] = RiseSetType.SET
-                    sunDay.astHours = 0.0
                 }
-            } else if (sunDay.astDawn == null || sunDay.astDusk == null) {
-                sunDay.astHours = 24.0
-            } else {
-                sunDay.astHours = (astDusk - astDawn) / 60
             }
         }
         
@@ -533,27 +514,21 @@ object SunCalculator {
                 val time = createCalendar(dateMidnightUtc, ghEnd, dateMidnight.timeZone)
                 val position = calcPosition(location, time)
                 sunDay.ghEnd = time
-                sunDay.eventUp[GOLDENHOUR] = BodyDayEvent(GOLDENHOUR, RISING, time, position.azimuth)
+                sunDay.addEvent(BodyDayEvent(GOLDENHOUR, RISING, time, position.azimuth))
             }
             val ghStart = calcDownUTC(julianDay, latitude, longitude, 84.0)
             if (!ghStart.isNaN()) {
                 val time = createCalendar(dateMidnightUtc, ghStart, dateMidnight.timeZone)
                 val position = calcPosition(location, time)
                 sunDay.ghStart = time
-                sunDay.eventDown[GOLDENHOUR] = BodyDayEvent(GOLDENHOUR, DESCENDING, time, position.azimuth)
+                sunDay.addEvent(BodyDayEvent(GOLDENHOUR, DESCENDING, time, position.azimuth))
             }
             if (sunDay.ghEnd == null && sunDay.ghStart == null) {
                 if (solarNoonPosition.appElevation > 6) {
                     sunDay.ghType = TwilightType.LIGHT
-                    sunDay.ghHours = 24.0
                 } else {
                     sunDay.ghType = TwilightType.DARK
-                    sunDay.ghHours = 0.0
                 }
-            } else if (sunDay.ghEnd == null || sunDay.ghStart == null) {
-                sunDay.ghHours = 24.0
-            } else {
-                sunDay.ghHours = (ghStart - ghEnd) / 60
             }
         }
 

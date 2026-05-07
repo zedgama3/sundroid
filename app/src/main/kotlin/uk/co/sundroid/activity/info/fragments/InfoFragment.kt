@@ -5,11 +5,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentPagerAdapter
+import androidx.viewpager2.adapter.FragmentStateAdapter
 import uk.co.sundroid.AbstractFragment
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.databinding.FragInfoBinding
+import com.google.android.material.tabs.TabLayoutMediator
 
 class InfoFragment : AbstractFragment() {
 
@@ -30,23 +30,26 @@ class InfoFragment : AbstractFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        b.viewPager.adapter = InfoTabsAdapter(childFragmentManager)
-        b.tabLayout.setupWithViewPager(b.viewPager)
+        val adapter = InfoTabsAdapter(this)
+        b.viewPager.adapter = adapter
+        TabLayoutMediator(b.tabLayout, b.viewPager) { tab, position ->
+            tab.text = adapter.getPageTitle(position)
+        }.attach()
     }
 
-    class InfoTabsAdapter(fm: FragmentManager) : FragmentPagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
-        override fun getCount(): Int {
+    class InfoTabsAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
+        override fun getItemCount(): Int {
             return 2
         }
 
-        override fun getPageTitle(position: Int): CharSequence {
+        fun getPageTitle(position: Int): CharSequence {
             return when (position) {
                 1 -> "Glossary"
                 else -> "Guide"
             }
         }
 
-        override fun getItem(position: Int): Fragment {
+        override fun createFragment(position: Int): Fragment {
             return when(position) {
                 1 -> InfoGlossaryFragment()
                 else -> InfoGuideFragment()

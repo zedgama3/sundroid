@@ -10,6 +10,7 @@ import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.databinding.FragDataEphemerisBinding
 import uk.co.sundroid.databinding.FragDataEphemerisBodyBinding
 import uk.co.sundroid.util.astro.Body
+import uk.co.sundroid.util.astro.BodyDay
 import uk.co.sundroid.util.astro.BodyDayEvent
 import uk.co.sundroid.util.astro.MoonPhase
 import uk.co.sundroid.util.astro.SunDay
@@ -21,6 +22,7 @@ import uk.co.sundroid.util.geometry.*
 import uk.co.sundroid.util.time.formatTimeStr
 import uk.co.sundroid.util.time.shortDateAndMonth
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.*
 import kotlin.collections.ArrayList
 
@@ -76,46 +78,34 @@ class EphemerisFragment : AbstractTimeFragment() {
             )
         }
 
-        sunDay.rise?.let {
-            b.sunRise1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), sunDay.riseAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.sunRise1.text = "-"
+        fun eventText(event: BodyDayEvent?, value: Double? = event?.azimuth): String {
+            return event?.let {
+                shortDateAndMonth(it.time) + " " + time(it.time) + " - " +
+                        formatBearing(requireContext(), value ?: 0.0, location.location, timeCalendar)
+            } ?: "-"
         }
-        sunDay.set?.let {
-            b.sunSet1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), sunDay.setAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.sunSet1.text = "-"
+
+        fun transitText(day: BodyDay): String {
+            val transit = day.transitEvent()
+            return eventText(transit, transit?.elevation)
         }
-        sunDay.transit?.let {
-            b.sunTransit1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), sunDay.transitAppElevation, location.location, timeCalendar)
-        } ?: run {
-            b.sunTransit1.text = "-"
-        }
-        smcSunDay.rise?.let {
-            b.sunRise2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcSunDay.riseAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.sunRise2.text = "-"
-        }
-        smcSunDay.set?.let {
-            b.sunSet2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcSunDay.setAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.sunSet2.text = "-"
-        }
-        smcSunDay.transit?.let {
-            b.sunTransit2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcSunDay.transitAppElevation, location.location, timeCalendar)
-        } ?: run {
-            b.sunTransit2.text = "-"
-        }
+
+        b.sunRise1.text = eventText(sunDay.risingEvent())
+        b.sunSet1.text = eventText(sunDay.descendingEvent())
+        b.sunTransit1.text = transitText(sunDay)
+        b.sunRise2.text = eventText(smcSunDay.risingEvent())
+        b.sunSet2.text = eventText(smcSunDay.descendingEvent())
+        b.sunTransit2.text = transitText(smcSunDay)
 
         val twilights1 = ArrayList<String>()
         sunDay.astDawn?.let { twilights1.add("AR " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.ntcDawn?.let { twilights1.add("NR " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.civDawn?.let { twilights1.add("CR " + shortDateAndMonth(it) + " " + time(it)) }
-        sunDay.rise?.let { twilights1.add("R " + shortDateAndMonth(it) + " " + time(it)) }
+        sunDay.risingEvent()?.time?.let { twilights1.add("R " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.ghEnd?.let { twilights1.add("GHE " + shortDateAndMonth(it) + " " + time(it)) }
-        sunDay.transit?.let { twilights1.add("TX " + shortDateAndMonth(it) + " " + time(it)) }
+        sunDay.transitEvent()?.time?.let { twilights1.add("TX " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.ghStart?.let { twilights1.add("GHS " + shortDateAndMonth(it) + " " + time(it)) }
-        sunDay.set?.let { twilights1.add("S " + shortDateAndMonth(it) + " " + time(it)) }
+        sunDay.descendingEvent()?.time?.let { twilights1.add("S " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.civDusk?.let { twilights1.add("CS " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.ntcDusk?.let { twilights1.add("NS " + shortDateAndMonth(it) + " " + time(it)) }
         sunDay.astDusk?.let { twilights1.add("AS " + shortDateAndMonth(it) + " " + time(it)) }
@@ -125,11 +115,11 @@ class EphemerisFragment : AbstractTimeFragment() {
         smcSunDay.astDawn?.let { twilights2.add("AR " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.ntcDawn?.let { twilights2.add("NR " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.civDawn?.let { twilights2.add("CR " + shortDateAndMonth(it) + " " + time(it)) }
-        smcSunDay.rise?.let { twilights2.add("R " + shortDateAndMonth(it) + " " + time(it)) }
+        smcSunDay.risingEvent()?.time?.let { twilights2.add("R " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.ghEnd?.let { twilights2.add("GHE " + shortDateAndMonth(it) + " " + time(it)) }
-        smcSunDay.transit?.let { twilights2.add("TX " + shortDateAndMonth(it) + " " + time(it)) }
+        smcSunDay.transitEvent()?.time?.let { twilights2.add("TX " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.ghStart?.let { twilights2.add("GHS " + shortDateAndMonth(it) + " " + time(it)) }
-        smcSunDay.set?.let { twilights2.add("S " + shortDateAndMonth(it) + " " + time(it)) }
+        smcSunDay.descendingEvent()?.time?.let { twilights2.add("S " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.civDusk?.let { twilights2.add("CS " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.ntcDusk?.let { twilights2.add("NS " + shortDateAndMonth(it) + " " + time(it)) }
         smcSunDay.astDusk?.let { twilights2.add("AS " + shortDateAndMonth(it) + " " + time(it)) }
@@ -146,36 +136,12 @@ class EphemerisFragment : AbstractTimeFragment() {
         b.sunAz1.text = trimDouble(sunPosition.azimuth)
         b.sunAz2.text = trimDouble(smcSunPosition.azimuth)
 
-        moonDay.rise?.let {
-            b.moonRise1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), moonDay.riseAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.moonRise1.text = "-"
-        }
-        moonDay.set?.let {
-            b.moonSet1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), moonDay.setAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.moonSet1.text = "-"
-        }
-        moonDay.transit?.let {
-            b.moonTransit1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), moonDay.transitAppElevation, location.location, timeCalendar)
-        } ?: run {
-            b.moonTransit1.text = "-"
-        }
-        smcMoonDay.rise?.let {
-            b.moonRise2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcMoonDay.riseAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.moonRise2.text = "-"
-        }
-        smcMoonDay.set?.let {
-            b.moonSet2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcMoonDay.setAzimuth, location.location, timeCalendar)
-        } ?: run {
-            b.moonSet2.text = "-"
-        }
-        smcMoonDay.transit?.let {
-            b.moonTransit2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcMoonDay.transitAppElevation, location.location, timeCalendar)
-        } ?: run {
-            b.moonTransit2.text = "-"
-        }
+        b.moonRise1.text = eventText(moonDay.risingEvent())
+        b.moonSet1.text = eventText(moonDay.descendingEvent())
+        b.moonTransit1.text = transitText(moonDay)
+        b.moonRise2.text = eventText(smcMoonDay.risingEvent())
+        b.moonSet2.text = eventText(smcMoonDay.descendingEvent())
+        b.moonTransit2.text = transitText(smcMoonDay)
 
         val moonEvents1 = ArrayList<String>()
         moonDay.events.forEach {
@@ -238,36 +204,12 @@ class EphemerisFragment : AbstractTimeFragment() {
             val smcBodyPosition = Calculator.getPosition(body, timeCalendar, location.location)
             val bb = FragDataEphemerisBodyBinding.inflate(layoutInflater)
             bb.bodyName.text = body.name
-            bodyDay.rise?.let {
-                bb.bodyRise1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), bodyDay.riseAzimuth, location.location, timeCalendar)
-            } ?: run {
-                bb.bodyRise1.text = "-"
-            }
-            bodyDay.set?.let {
-                bb.bodySet1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), bodyDay.setAzimuth, location.location, timeCalendar)
-            } ?: run {
-                bb.bodySet1.text = "-"
-            }
-            bodyDay.transit?.let {
-                bb.bodyTransit1.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), bodyDay.transitAppElevation, location.location, timeCalendar)
-            } ?: run {
-                bb.bodyTransit1.text = "-"
-            }
-            smcBodyDay.rise?.let {
-                bb.bodyRise2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcBodyDay.riseAzimuth, location.location, timeCalendar)
-            } ?: run {
-                bb.bodyRise2.text = "-"
-            }
-            smcBodyDay.set?.let {
-                bb.bodySet2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcBodyDay.setAzimuth, location.location, timeCalendar)
-            } ?: run {
-                bb.bodySet2.text = "-"
-            }
-            smcBodyDay.transit?.let {
-                bb.bodyTransit2.text = shortDateAndMonth(it) + " " + time(it) + " - " + formatBearing(requireContext(), smcBodyDay.transitAppElevation, location.location, timeCalendar)
-            } ?: run {
-                bb.bodyTransit2.text = "-"
-            }
+            bb.bodyRise1.text = eventText(bodyDay.risingEvent())
+            bb.bodySet1.text = eventText(bodyDay.descendingEvent())
+            bb.bodyTransit1.text = transitText(bodyDay)
+            bb.bodyRise2.text = eventText(smcBodyDay.risingEvent())
+            bb.bodySet2.text = eventText(smcBodyDay.descendingEvent())
+            bb.bodyTransit2.text = transitText(smcBodyDay)
 
             val bodyEvents1 = ArrayList<String>()
             bodyDay.events.forEach {
@@ -308,7 +250,7 @@ class EphemerisFragment : AbstractTimeFragment() {
         } else if (d.isNaN()) {
             return "NaN"
         }
-        return BigDecimal(d).setScale(4, BigDecimal.ROUND_HALF_DOWN).toString()
+        return BigDecimal(d).setScale(4, RoundingMode.HALF_DOWN).toString()
     }
 
 }

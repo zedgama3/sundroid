@@ -5,17 +5,13 @@ import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import uk.co.sundroid.databinding.DialogYearpickerBinding
+import uk.co.sundroid.util.astro.YearData
 import java.util.*
 import java.util.Calendar.*
 
 class YearPickerFragment : DialogFragment() {
 
     private var calendar: Calendar = getInstance()
-
-    @FunctionalInterface
-    interface OnYearSelectedListener {
-        fun onYearSet(year: Int)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,8 +29,8 @@ class YearPickerFragment : DialogFragment() {
         val view = DialogYearpickerBinding.inflate(layoutInflater)
 
         view.yearPicker.apply {
-            minValue = 2000
-            maxValue = 2025
+            minValue = YearData.MIN_YEAR
+            maxValue = YearData.MAX_YEAR
             wrapSelectorWheel = false
             value = calendar.get(YEAR)
             setOnValueChangedListener { _, _, year -> calendar.set(YEAR, year) }
@@ -50,10 +46,9 @@ class YearPickerFragment : DialogFragment() {
     }
 
     private fun set(calendar: Calendar) {
-        val target = targetFragment
-        if (target is OnYearSelectedListener) {
-            (target as OnYearSelectedListener).onYearSet(calendar.get(YEAR))
-        }
+        parentFragmentManager.setFragmentResult(REQUEST_KEY, Bundle().apply {
+            putInt(ARG_YEAR, calendar.get(YEAR))
+        })
     }
 
     private fun restore(bundle: Bundle?) {
@@ -68,6 +63,9 @@ class YearPickerFragment : DialogFragment() {
     }
 
     companion object {
+        const val REQUEST_KEY = "uk.co.sundroid.YEAR_PICKED"
+        const val ARG_YEAR = "year"
+
         fun newInstance(calendar: Calendar): YearPickerFragment {
             return YearPickerFragment().apply {
                 arguments = save(calendar)

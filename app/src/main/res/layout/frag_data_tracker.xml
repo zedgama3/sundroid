@@ -6,6 +6,8 @@
     <include
         android:id="@+id/incTimeBar"
         layout="@layout/inc_timebar"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
         android:layout_alignParentBottom="true" />
 
     <RelativeLayout

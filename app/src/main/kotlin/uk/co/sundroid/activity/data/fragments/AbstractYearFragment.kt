@@ -8,6 +8,7 @@ import uk.co.sundroid.R.drawable
 import uk.co.sundroid.activity.Page
 import uk.co.sundroid.activity.data.fragments.dialogs.date.YearPickerFragment
 import uk.co.sundroid.domain.LocationDetails
+import uk.co.sundroid.util.astro.YearData
 import uk.co.sundroid.util.prefs.Prefs
 import uk.co.sundroid.util.*
 import uk.co.sundroid.util.view.ButtonDragGestureDetector
@@ -22,7 +23,7 @@ import java.util.TimeZone
 
 import java.util.Calendar.*
 
-abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, OnTouchListener, YearPickerFragment.OnYearSelectedListener {
+abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, OnTouchListener {
 
     private val yearFormat = SimpleDateFormat("yyyy", Locale.US)
 
@@ -39,6 +40,13 @@ abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, O
         return view
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: android.os.Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        parentFragmentManager.setFragmentResultListener(YearPickerFragment.REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
+            onYearSet(bundle.getInt(YearPickerFragment.ARG_YEAR))
+        }
+    }
+
     override fun initialise() {
         if (view != null) {
             safeInit(view)
@@ -51,7 +59,7 @@ abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, O
         }
     }
 
-    override fun onYearSet(year: Int) {
+    private fun onYearSet(year: Int) {
         getDateCalendar().set(YEAR, year)
         getTimeCalendar().set(YEAR, year)
         update()
@@ -162,14 +170,14 @@ abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, O
         val year = yearFormat.format(Date(calendar.timeInMillis))
         modifyChild(view, R.id.year, visibility = VISIBLE, text = year)
 
-        if (calendar.get(YEAR) <= 2000) {
+        if (calendar.get(YEAR) <= YearData.MIN_YEAR) {
             view.findViewById<View>(R.id.yearPrev).isEnabled = false
             modifyChild(view, R.id.yearPrev, image = drawable.navigation_previous_item_disabled)
         } else {
             view.findViewById<View>(R.id.yearPrev).isEnabled = true
             modifyChild(view, R.id.yearPrev, image = drawable.navigation_previous_item)
         }
-        if (calendar.get(YEAR) >= 2025) {
+        if (calendar.get(YEAR) >= YearData.MAX_YEAR) {
             view.findViewById<View>(R.id.yearNext).isEnabled = false
             modifyChild(view, R.id.yearNext, image = drawable.navigation_next_item_disabled)
         } else {
@@ -180,12 +188,11 @@ abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, O
 
     private fun showYearPicker() {
         val yearPickerFragment = YearPickerFragment.newInstance(getDateCalendar())
-        yearPickerFragment.setTargetFragment(this, 0)
         yearPickerFragment.show(parentFragmentManager, "yearPicker")
     }
 
     private fun nextYear() {
-        if (getDateCalendar().get(YEAR) < 2025) {
+        if (getDateCalendar().get(YEAR) < YearData.MAX_YEAR) {
             getDateCalendar().add(YEAR, 1)
             getTimeCalendar().add(YEAR, 1)
             update()
@@ -193,7 +200,7 @@ abstract class AbstractYearFragment : AbstractDataFragment(), OnClickListener, O
     }
 
     private fun prevYear() {
-        if (getDateCalendar().get(YEAR) > 2000) {
+        if (getDateCalendar().get(YEAR) > YearData.MIN_YEAR) {
             getDateCalendar().add(YEAR, -1)
             getTimeCalendar().add(YEAR, -1)
             update()

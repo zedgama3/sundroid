@@ -33,8 +33,7 @@ class YearEventsFragment : AbstractYearFragment() {
 
     fun openSettingsDialog() {
         val settingsDialog = YearEventsPickerFragment.newInstance(requireContext())
-        settingsDialog.setTargetFragment(this, 0)
-        settingsDialog.show(requireFragmentManager(), "yearEventsSettings")
+        settingsDialog.show(parentFragmentManager, "yearEventsSettings")
     }
 
     override fun onResume() {
@@ -176,7 +175,7 @@ class YearEventsFragment : AbstractYearFragment() {
                                     modifyChild(eventRow, yearEventImg, visibility = VISIBLE, image = image)
                                 }
                                 modifyChild(eventRow, yearEventDate, visibility = VISIBLE, text = event.time.get(DAY_OF_MONTH).toString())
-                                modifyChild(eventRow, yearEventMonth, visibility = VISIBLE, text = getShortMonth(event.time).toUpperCase(Locale.getDefault()))
+                                modifyChild(eventRow, yearEventMonth, visibility = VISIBLE, text = getShortMonth(event.time).uppercase(Locale.getDefault()))
                                 modifyChild(eventRow, yearEventTitle, visibility = VISIBLE, html = title)
                                 modifyChild(eventRow, yearEventTime, visibility = VISIBLE, html = time)
                                 if (isNotEmpty(subtitle)) {

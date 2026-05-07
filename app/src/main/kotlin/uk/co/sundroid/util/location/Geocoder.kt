@@ -1,7 +1,11 @@
 package uk.co.sundroid.util.location
 
+import android.os.Build
+import java.io.IOException
 import java.util.ArrayList
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 import uk.co.sundroid.domain.LocationDetails
 import uk.co.sundroid.util.prefs.Prefs
@@ -9,10 +13,9 @@ import uk.co.sundroid.util.log.*
 import uk.co.sundroid.util.*
 import uk.co.sundroid.util.time.TimeZoneResolver
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
+import android.location.Address
+import androidx.annotation.RequiresApi
 
 
 object Geocoder {
@@ -24,7 +27,7 @@ object Geocoder {
         val results = ArrayList<LocationDetails>()
         try {
             val myLocation = android.location.Geocoder(context, Locale.getDefault())
-            val myList = myLocation.getFromLocationName(search, 10)
+            val myList = myLocation.getFromLocationNameCompat(search, 10)
             for (address in myList) {
                 if (((address.locality != null && address.locality.isNotEmpty()) || (address.featureName != null && address.featureName.isNotEmpty())) && address.countryName.isNotEmpty() && address.hasLatitude() && address.hasLongitude()) {
                     val locationDetails = LocationDetails(LatitudeLongitude(address.latitude, address.longitude))
@@ -55,10 +58,10 @@ object Geocoder {
 
         val locationDetails = LocationDetails(location)
 
-        if (Prefs.reverseGeocode(context) && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+        if (Prefs.reverseGeocode(context)) {
             try {
                 val myLocation = android.location.Geocoder(context, Locale.getDefault())
-                val myList = myLocation.getFromLocation(location.latitude.doubleValue, location.longitude.doubleValue, 1)
+                val myList = myLocation.getFromLocationCompat(location.latitude.doubleValue, location.longitude.doubleValue, 1)
                 for (address in myList) {
                     if (isNotEmpty(address.countryCode)) {
                         locationDetails.country = address.countryCode
@@ -82,6 +85,53 @@ object Geocoder {
 
         return locationDetails
 
+    }
+
+    private fun android.location.Geocoder.getFromLocationNameCompat(search: String, maxResults: Int): List<Address> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return getFromLocationNameAsync(search, maxResults)
+        }
+        @Suppress("DEPRECATION")
+        return getFromLocationName(search, maxResults) ?: emptyList()
+    }
+
+    private fun android.location.Geocoder.getFromLocationCompat(latitude: Double, longitude: Double, maxResults: Int): List<Address> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return getFromLocationAsync(latitude, longitude, maxResults)
+        }
+        @Suppress("DEPRECATION")
+        return getFromLocation(latitude, longitude, maxResults) ?: emptyList()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun android.location.Geocoder.getFromLocationNameAsync(search: String, maxResults: Int): List<Address> {
+        return awaitGeocoder { listener -> getFromLocationName(search, maxResults, listener) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun android.location.Geocoder.getFromLocationAsync(latitude: Double, longitude: Double, maxResults: Int): List<Address> {
+        return awaitGeocoder { listener -> getFromLocation(latitude, longitude, maxResults, listener) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun awaitGeocoder(call: (android.location.Geocoder.GeocodeListener) -> Unit): List<Address> {
+        val latch = CountDownLatch(1)
+        var results: List<Address> = emptyList()
+        var failure: IOException? = null
+        call(object : android.location.Geocoder.GeocodeListener {
+            override fun onGeocode(addresses: MutableList<Address>) {
+                results = addresses
+                latch.countDown()
+            }
+
+            override fun onError(errorMessage: String?) {
+                failure = IOException(errorMessage ?: "Geocoder failed")
+                latch.countDown()
+            }
+        })
+        latch.await(15, TimeUnit.SECONDS)
+        failure?.let { throw it }
+        return results
     }
 
     private fun setTimeZone(locationDetails: LocationDetails, context: Context) {

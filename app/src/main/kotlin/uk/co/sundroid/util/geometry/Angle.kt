@@ -105,7 +105,8 @@ open class Angle : Serializable {
         if (degrees < -360 || degrees > 360 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 60) {
             throw IllegalArgumentException("Degrees value must be < 360 and > -360, minutes < 60 and > 0, and seconds < 60 and > 0.")
         }
-        this.doubleValue = (degrees + ((minutes + (seconds / 60.0)) / 60.0)) * if (degrees < 0) -1 else 1
+        val sign = if (direction == Direction.ANTICLOCKWISE || degrees < 0) -1 else 1
+        this.doubleValue = (abs(degrees) + ((minutes + (seconds / 60.0)) / 60.0)) * sign
         this.direction = direction
     }
     

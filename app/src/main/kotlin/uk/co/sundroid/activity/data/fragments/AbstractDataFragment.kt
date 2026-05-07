@@ -1,10 +1,12 @@
 package uk.co.sundroid.activity.data.fragments
 
+import android.os.Bundle
 import android.view.View
-import kotlinx.android.synthetic.main.inc_zonebutton.*
+import uk.co.sundroid.R
 import uk.co.sundroid.AbstractFragment
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.activity.data.fragments.dialogs.OnViewPrefsChangedListener
+import uk.co.sundroid.databinding.IncZonebuttonBinding
 import uk.co.sundroid.domain.LocationDetails
 import uk.co.sundroid.util.log.e
 import uk.co.sundroid.util.prefs.Prefs
@@ -24,6 +26,13 @@ abstract class AbstractDataFragment : AbstractFragment(), OnViewPrefsChangedList
     override fun onResume() {
         super.onResume()
         (activity as MainActivity).setToolbarTitle(getLocation().name ?: getLocation().location.toString())
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        parentFragmentManager.setFragmentResultListener(OnViewPrefsChangedListener.REQUEST_KEY, viewLifecycleOwner) { _, _ ->
+            onViewPrefsUpdated()
+        }
     }
 
     fun getLocation(): LocationDetails {
@@ -69,21 +78,27 @@ abstract class AbstractDataFragment : AbstractFragment(), OnViewPrefsChangedList
         val location = getLocation()
         val timeZone = location.timeZone ?: TimeZoneResolver.getTimeZone(null)
         val calendar = getDateCalendar()
+        val b = zoneBinding() ?: return
         if (Prefs.showTimeZone(requireContext())) {
-            zoneButton?.visibility = View.VISIBLE
+            b.root.visibility = View.VISIBLE
             val zone = timeZone.zone
             val dst = zone.inDaylightTime(Date(calendar.timeInMillis + 12 * 60 * 60 * 1000))
             val name = zone.getDisplayName(dst, TimeZone.LONG)
-            zoneName?.text = name
+            b.zoneName.text = name
 
             var cities = timeZone.getOffset(calendar.timeInMillis + 12 * 60 * 60 * 1000) // Get day's main offset.
             timeZone.cities?.let {
                 cities += " $it"
             }
-            zoneCities?.text = cities
+            b.zoneCities.text = cities
         } else {
-            zoneButton?.visibility = View.GONE
+            b.root.visibility = View.GONE
         }
+    }
+
+    protected fun zoneBinding(): IncZonebuttonBinding? {
+        val zoneButton = view?.findViewById<View>(R.id.zoneButton) ?: return null
+        return IncZonebuttonBinding.bind(zoneButton)
     }
 
     open fun initialise() {}

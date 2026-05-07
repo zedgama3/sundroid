@@ -79,14 +79,14 @@ class MergeAdapter : BaseAdapter() {
      * How many items are in the data set represented by this Adapter.
      */
     override fun getCount(): Int {
-        return pieces.sumBy { it.count }
+        return pieces.sumOf { it.count }
     }
 
     /**
      * Returns the number of types of Views that will be created by getView().
      */
     override fun getViewTypeCount(): Int {
-        return Math.max(1, pieces.sumBy { it.viewTypeCount })
+        return Math.max(1, pieces.sumOf { it.viewTypeCount })
     }
 
     /**

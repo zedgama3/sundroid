@@ -44,10 +44,7 @@ class YearEventsPickerFragment : DialogFragment() {
         builder.setTitle("Select events")
         builder.setPositiveButton("OK") { _, _ -> run {
             Setting.values().forEachIndexed { i, setting -> Prefs.setShowElement(requireContext(), setting.ref, currentEvents[i]) }
-            val parent = targetFragment
-            if (parent is OnViewPrefsChangedListener) {
-                (parent as OnViewPrefsChangedListener).onViewPrefsUpdated()
-            }
+            parentFragmentManager.setFragmentResult(OnViewPrefsChangedListener.REQUEST_KEY, Bundle.EMPTY)
         }}
         builder.setNegativeButton("Cancel", null)
         return builder.create()

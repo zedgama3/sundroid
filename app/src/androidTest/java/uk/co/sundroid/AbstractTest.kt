@@ -2,6 +2,7 @@ package uk.co.sundroid
 
 import android.widget.DatePicker
 import androidx.appcompat.widget.AppCompatImageButton
+import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.typeText
@@ -12,9 +13,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.Matchers
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
+import uk.co.sundroid.activity.MainActivity
+import uk.co.sundroid.activity.data.DataGroup
 import uk.co.sundroid.domain.LocationDetails
 import uk.co.sundroid.domain.TimeZoneDetail
 import uk.co.sundroid.util.location.LatitudeLongitude
+import uk.co.sundroid.util.prefs.ClockType
 import uk.co.sundroid.util.prefs.Prefs
 import java.util.*
 
@@ -32,6 +39,33 @@ abstract class AbstractTest {
     protected fun setLocationInPrefs(location: LocationDetails) {
         val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
         Prefs.saveSelectedLocation(targetContext, location)
+    }
+
+    protected fun setLocation(scenario: ActivityScenario<MainActivity>, location: LocationDetails) {
+        setLocationInPrefs(location)
+        scenario.onActivity { it.onBackStackChanged() }
+    }
+
+    protected fun activityPrefsRule(dataGroup: DataGroup): TestRule {
+        return TestRule { base: Statement, _: Description ->
+            object : Statement() {
+                override fun evaluate() {
+                    val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+                    Prefs.setLastDataGroup(targetContext, dataGroup)
+
+                    // Avoid new install and upgrade dialogs.
+                    Prefs.setVersion(targetContext, Int.MAX_VALUE)
+
+                    // Reset to standard preferences.
+                    Prefs.setShowSeconds(targetContext, true)
+                    Prefs.setShowTimeZone(targetContext, true)
+                    Prefs.setClockType(targetContext, ClockType.TWENTYFOUR)
+
+                    setLocationInPrefs(BRISBANE)
+                    base.evaluate()
+                }
+            }
+        }
     }
 
     protected fun setLocationWithSearch(name: String) {
@@ -74,8 +108,9 @@ abstract class AbstractTest {
             location.timeZone = tz
             return location
         }
-        val BRISBANE = location("Brisbane", "2728S 15302E", "Australia/Sydney")
+        val BRISBANE = location("Brisbane", "2728S 15302E", "Australia/Brisbane")
         val EDINBURGH = location("Edinburgh", "5557N 00312W", "Europe/London")
+        val TROMSO = location("Tromso", "6939N 01857E", "Europe/Oslo")
     }
 
 }

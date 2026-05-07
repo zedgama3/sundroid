@@ -189,7 +189,7 @@ class TrackerImage(val style: TrackerStyle, val context: Context, val location: 
                         strokePaint.style = Style.STROKE
                         strokePaint.strokeWidth = size(2)
                         strokePaint.isAntiAlias = true
-                        canvas.drawText(body.name.substring(0, 1) + body.name.substring(1).toLowerCase(Locale.getDefault()), centerX + x + size(6), centerY - y + size(5), strokePaint)
+                        canvas.drawText(body.name.substring(0, 1) + body.name.substring(1).lowercase(Locale.getDefault()), centerX + x + size(6), centerY - y + size(5), strokePaint)
                     }
                         
                     paint.strokeWidth = size(style.stroke)
@@ -201,7 +201,7 @@ class TrackerImage(val style: TrackerStyle, val context: Context, val location: 
                     textPaint.textSize = size(14)
                     textPaint.color = getBodyColor(body)
                     textPaint.isAntiAlias = true
-                    canvas.drawText(body.name.substring(0, 1) + body.name.substring(1).toLowerCase(Locale.getDefault()), centerX + x + size(6), centerY - y + size(5), textPaint)
+                    canvas.drawText(body.name.substring(0, 1) + body.name.substring(1).lowercase(Locale.getDefault()), centerX + x + size(6), centerY - y + size(5), textPaint)
                 }
             }
 

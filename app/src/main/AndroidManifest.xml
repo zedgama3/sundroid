@@ -1,18 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="uk.co.sundroid"
     android:installLocation="internalOnly">
-
-    <supports-screens
-        android:smallScreens="false"
-        android:largeScreens="false"
-        android:xlargeScreens="false"/>
 
     <uses-feature
         android:glEsVersion="0x00020000"
         android:required="true" />
 
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -42,76 +36,83 @@
         <activity
             android:name=".widget.config.MoonPhaseWidgetConfigActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="true"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity" />
+            tools:ignore="LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".widget.options.MoonPhaseWidgetOptionsActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="false"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:theme="@style/SundroidTransparent"/>
 
         <activity
             android:name=".widget.config.SunWidgetConfigActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="true"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity" />
+            tools:ignore="LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".widget.options.SunWidgetOptionsActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="false"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:theme="@style/SundroidTransparent"/>
 
         <activity
             android:name=".widget.config.MoonWidgetConfigActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="true"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity" />
+            tools:ignore="LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".widget.options.MoonWidgetOptionsActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="false"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:theme="@style/SundroidTransparent"/>
 
         <activity
             android:name=".widget.config.SunMoonWidgetConfigActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="true"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity" />
+            tools:ignore="LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".widget.options.SunMoonWidgetOptionsActivity"
             android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
+            android:exported="false"
             android:noHistory="true"
-            android:process=":widgetProcess"
             android:theme="@style/SundroidTransparent"/>
 
         <receiver
             android:name=".widget.SunWidget"
             android:label="Sundroid Sun"
-            android:exported="false"
-            android:process=":widgetProcess">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -123,8 +124,7 @@
         <receiver
             android:name=".widget.MoonWidget"
             android:label="Sundroid Moon"
-            android:exported="false"
-            android:process=":widgetProcess">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -136,8 +136,7 @@
         <receiver
             android:name=".widget.MoonPhaseWidget"
             android:label="Sundroid Moon Phase"
-            android:exported="false"
-            android:process=":widgetProcess">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -149,8 +148,7 @@
         <receiver
             android:name=".widget.SunMoonWidget"
             android:label="Sundroid Sun &amp; Moon"
-            android:exported="false"
-            android:process=":widgetProcess">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -162,8 +160,7 @@
 
         <service
             android:name=".widget.service.WidgetUpdateService"
-            android:permission="android.permission.BIND_JOB_SERVICE"
-            android:process=":widgetProcess" />
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <meta-data
             android:name="com.google.android.maps.v2.API_KEY"

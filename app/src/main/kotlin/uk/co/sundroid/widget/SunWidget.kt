@@ -1,6 +1,7 @@
 package uk.co.sundroid.widget
 
 import android.app.PendingIntent
+import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID
@@ -18,7 +19,6 @@ import uk.co.sundroid.util.astro.RiseSetType
 import uk.co.sundroid.util.astro.SunDay
 import uk.co.sundroid.util.astro.TwilightType
 import uk.co.sundroid.util.astro.math.SunCalculator
-import uk.co.sundroid.util.isEmpty
 import uk.co.sundroid.util.isNotEmpty
 import uk.co.sundroid.util.prefs.Prefs
 import uk.co.sundroid.util.time.Time
@@ -30,21 +30,6 @@ class SunWidget : AbstractWidget() {
 
     override val widgetClass: Class<*>
         get() = SunWidget::class.java
-
-    /**
-     * Show locating message.
-     */
-    override fun showLocating(context: Context, id: Int) {
-        val v = RemoteViews(context.packageName, R.layout.widget_sun)
-        v.setViewVisibility(R.id.special, View.GONE)
-        v.setViewVisibility(R.id.rise, View.GONE)
-        v.setViewVisibility(R.id.set, View.GONE)
-        v.setViewVisibility(R.id.location, View.GONE)
-        v.setViewVisibility(R.id.message, View.VISIBLE)
-        v.setTextViewText(R.id.message, "LOCATING ...")
-        staticResetTapAction(v, context, id)
-        AppWidgetManager.getInstance(context).updateAppWidget(id, v)
-    }
 
     /**
      * Show an error message.
@@ -75,15 +60,11 @@ class SunWidget : AbstractWidget() {
         } else if (sunDay.riseSetType === RiseSetType.SET) {
             lightDarkType = TwilightType.DARK
         }
-        val rise = sunDay.rise
-        val set = sunDay.set
+        val rise = sunDay.risingEvent()?.time
+        val set = sunDay.descendingEvent()?.time
         v.setViewVisibility(R.id.message, View.GONE)
         v.setViewVisibility(R.id.location, View.VISIBLE)
-        if (isEmpty(location.name)) {
-            v.setTextViewText(R.id.location, "MY LOCATION")
-        } else {
-            v.setTextViewText(R.id.location, location.displayName.toUpperCase(Locale.getDefault()))
-        }
+        v.setTextViewText(R.id.location, location.displayName.uppercase(Locale.getDefault()))
         if (lightDarkType != null && lightDarkType === TwilightType.LIGHT || lightDarkType === TwilightType.DARK) {
             v.setViewVisibility(R.id.special, View.VISIBLE)
             v.setViewVisibility(R.id.rise, View.GONE)
@@ -102,7 +83,7 @@ class SunWidget : AbstractWidget() {
                 v.setTextViewText(R.id.riseTime, time.time)
                 if (isNotEmpty(time.marker)) {
                     v.setViewVisibility(R.id.riseZone, View.VISIBLE)
-                    v.setTextViewText(R.id.riseZone, time.marker.toUpperCase(Locale.getDefault()))
+                    v.setTextViewText(R.id.riseZone, time.marker.uppercase(Locale.getDefault()))
                 } else {
                     v.setViewVisibility(R.id.riseZone, View.GONE)
                 }
@@ -116,7 +97,7 @@ class SunWidget : AbstractWidget() {
                 v.setTextViewText(R.id.setTime, time.time)
                 if (isNotEmpty(time.marker)) {
                     v.setViewVisibility(R.id.setZone, View.VISIBLE)
-                    v.setTextViewText(R.id.setZone, time.marker.toUpperCase(Locale.getDefault()))
+                    v.setTextViewText(R.id.setZone, time.marker.uppercase(Locale.getDefault()))
                 } else {
                     v.setViewVisibility(R.id.setZone, View.GONE)
                 }
@@ -136,8 +117,8 @@ class SunWidget : AbstractWidget() {
             opts.addFlags(FLAG_ACTIVITY_NEW_TASK)
             opts.addFlags(FLAG_ACTIVITY_NO_HISTORY)
             opts.putExtra(EXTRA_APPWIDGET_ID, id)
-            opts.data = getWidgetUri("sundroid_moon", id)
-            val pending = PendingIntent.getActivity(context, 0, opts, FLAG_UPDATE_CURRENT)
+            opts.data = getWidgetUri("sundroid_sun", id)
+            val pending = PendingIntent.getActivity(context, id, opts, FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE)
             remoteViews.setOnClickPendingIntent(R.id.root, pending)
         }
 

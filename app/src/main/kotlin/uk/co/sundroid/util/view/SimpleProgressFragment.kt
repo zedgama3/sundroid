@@ -2,12 +2,10 @@ package uk.co.sundroid.util.view
 
 import android.app.AlertDialog
 import android.app.Dialog
-import android.content.Intent
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
 class SimpleProgressFragment : DialogFragment() {
 
@@ -15,7 +13,7 @@ class SimpleProgressFragment : DialogFragment() {
         return AlertDialog.Builder(activity).apply {
             setMessage(arguments?.getString("message"))
             setNegativeButton("Cancel") { dialog, _ -> run {
-                LocalBroadcastManager.getInstance(requireContext()).sendBroadcast(Intent(CANCELLED))
+                parentFragmentManager.setFragmentResult(CANCELLED, Bundle.EMPTY)
                 dialog.cancel()
             }}
             setCancelable(false)

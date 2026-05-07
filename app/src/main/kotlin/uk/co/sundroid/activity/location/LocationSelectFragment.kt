@@ -1,13 +1,7 @@
 package uk.co.sundroid.activity.location
 
-import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.AlertDialog
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.PackageManager.PERMISSION_DENIED
-import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -16,13 +10,15 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.activity.result.contract.ActivityResultContracts
 import uk.co.sundroid.AbstractFragment
 import uk.co.sundroid.activity.*
 import uk.co.sundroid.activity.LocaterStatus.*
 import uk.co.sundroid.databinding.LocOptionsBinding
 import uk.co.sundroid.domain.LocationDetails
+import uk.co.sundroid.util.permission.foregroundLocationGranted
+import uk.co.sundroid.util.permission.foregroundLocationPermissions
+import uk.co.sundroid.util.permission.permissionDeniedMessage
 import uk.co.sundroid.util.view.SimpleAlertFragment
 import uk.co.sundroid.util.view.SimpleProgressFragment
 
@@ -32,20 +28,23 @@ class LocationSelectFragment : AbstractFragment(), LocaterListener {
 
     private var locater: Locater? = null
 
-    private val handler = Handler()
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val locationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.any { it }) {
+            startLocater()
+        } else if (results.values.any { !it }) {
+            permissionDeniedDialog()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        LocalBroadcastManager
-                .getInstance(requireContext())
-                .registerReceiver(cancelReceiver, IntentFilter(SimpleProgressFragment.CANCELLED))
-    }
-
-    override fun onDestroy() {
-        LocalBroadcastManager
-                .getInstance(requireContext())
-                .unregisterReceiver(cancelReceiver)
-        super.onDestroy()
+        parentFragmentManager.setFragmentResultListener(SimpleProgressFragment.CANCELLED, this) { _, _ ->
+            locater?.cancel()
+        }
     }
 
     override fun onResume() {
@@ -82,38 +81,25 @@ class LocationSelectFragment : AbstractFragment(), LocaterListener {
     }
 
     private fun checkPermission(): Boolean {
-        if (ContextCompat.checkSelfPermission(requireContext(), ACCESS_FINE_LOCATION) != PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(ACCESS_FINE_LOCATION), REQUEST_LOCATION)
+        if (!foregroundLocationGranted(requireContext())) {
+            locationPermissionLauncher.launch(foregroundLocationPermissions())
             return false
         }
         return true
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        // If request is cancelled, the result arrays are empty.
-        if (requestCode == REQUEST_LOCATION && grantResults.isNotEmpty()) {
-            if (grantResults[0] == PERMISSION_DENIED) {
-                AlertDialog.Builder(requireContext()).apply {
-                    setTitle("Permission denied")
-                    setMessage("Sundroid cannot get your location. To fix this, you can grant this app location permission from Android settings.")
-                    setPositiveButton(android.R.string.ok, null)
-                    setNeutralButton("Permissions") { _, _ ->
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        val uri: Uri = Uri.fromParts("package", requireContext().packageName, null)
-                        intent.data = uri
-                        startActivity(intent)
-                    }
-                }.show()
-            } else if (grantResults[0] == PERMISSION_GRANTED) {
-                startLocater()
+    private fun permissionDeniedDialog() {
+        AlertDialog.Builder(requireContext()).apply {
+            setTitle("Permission denied")
+            setMessage(permissionDeniedMessage())
+            setPositiveButton(android.R.string.ok, null)
+            setNeutralButton("Permissions") { _, _ ->
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                val uri: Uri = Uri.fromParts("package", requireContext().packageName, null)
+                intent.data = uri
+                startActivity(intent)
             }
-        }
-    }
-
-    private val cancelReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            locater?.cancel()
-        }
+        }.show()
     }
 
     override fun getMainLooper(): Looper? {
@@ -131,7 +117,7 @@ class LocationSelectFragment : AbstractFragment(), LocaterListener {
                 showAlert("Location timeout", "Couldn't find your location. Make sure you have a good signal or a clear view of the sky.")
             }
             DENIED -> {
-                showAlert("Permission denied", "Sundroid cannot get your location. To fix this, you can grant this app location permission from Android settings.")
+                showAlert("Permission denied", permissionDeniedMessage())
             }
             else -> {
                 showAlert("Location lookup failed", "Location services are disabled. Enable location in your settings.")
@@ -151,9 +137,4 @@ class LocationSelectFragment : AbstractFragment(), LocaterListener {
             }
         }
     }
-
-    companion object {
-        const val REQUEST_LOCATION = 1110
-    }
-
 }

@@ -1,6 +1,7 @@
 package uk.co.sundroid.widget
 
 import android.app.PendingIntent
+import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID
@@ -21,7 +22,6 @@ import uk.co.sundroid.util.astro.RiseSetType
 import uk.co.sundroid.util.astro.image.MoonPhaseImage
 import uk.co.sundroid.util.astro.math.BodyPositionCalculator
 import uk.co.sundroid.util.astro.smc.SunMoonCalculator
-import uk.co.sundroid.util.isEmpty
 import uk.co.sundroid.util.isNotEmpty
 import uk.co.sundroid.util.prefs.Prefs
 import uk.co.sundroid.util.time.Time
@@ -33,21 +33,6 @@ class MoonWidget : AbstractWidget() {
 
     override val widgetClass: Class<*>
         get() = MoonWidget::class.java
-
-    /**
-     * Show locating message.
-     */
-    override fun showLocating(context: Context, id: Int) {
-        val v = RemoteViews(context.packageName, R.layout.widget_moon)
-        v.setViewVisibility(R.id.special, View.GONE)
-        v.setViewVisibility(R.id.rise, View.GONE)
-        v.setViewVisibility(R.id.set, View.GONE)
-        v.setViewVisibility(R.id.location, View.GONE)
-        v.setViewVisibility(R.id.message, View.VISIBLE)
-        v.setTextViewText(R.id.message, "LOCATING ...")
-        staticResetTapAction(v, context, id)
-        AppWidgetManager.getInstance(context).updateAppWidget(id, v)
-    }
 
     /**
      * Show an error message.
@@ -74,11 +59,7 @@ class MoonWidget : AbstractWidget() {
         v.setInt(R.id.root, "setBackgroundColor", Color.argb(boxOpacity, 0, 0, 0))
         v.setViewVisibility(R.id.message, View.GONE)
         v.setViewVisibility(R.id.location, View.VISIBLE)
-        if (isEmpty(location.name)) {
-            v.setTextViewText(R.id.location, "MY LOCATION")
-        } else {
-            v.setTextViewText(R.id.location, location.displayName.toUpperCase(Locale.getDefault()))
-        }
+        v.setTextViewText(R.id.location, location.displayName.uppercase(Locale.getDefault()))
         if (moonDay.riseSetType === RiseSetType.RISEN || moonDay.riseSetType === RiseSetType.SET) {
             v.setViewVisibility(R.id.special, View.VISIBLE)
             v.setViewVisibility(R.id.rise, View.GONE)
@@ -88,30 +69,32 @@ class MoonWidget : AbstractWidget() {
             v.setViewVisibility(R.id.special, View.GONE)
             v.setViewVisibility(R.id.rise, View.VISIBLE)
             v.setViewVisibility(R.id.set, View.VISIBLE)
-            if (moonDay.rise == null) {
+            val rise = moonDay.risingEvent()?.time
+            if (rise == null) {
                 v.setTextViewText(R.id.riseTime, "None")
                 v.setViewVisibility(R.id.riseZone, View.GONE)
             } else {
-                val time: Time = formatTime(context, moonDay.rise!!, allowSeconds = false, allowRounding = true)
+                val time: Time = formatTime(context, rise, allowSeconds = false, allowRounding = true)
                 v.setViewVisibility(R.id.riseTime, View.VISIBLE)
                 v.setTextViewText(R.id.riseTime, time.time)
                 if (isNotEmpty(time.marker)) {
                     v.setViewVisibility(R.id.riseZone, View.VISIBLE)
-                    v.setTextViewText(R.id.riseZone, time.marker.toUpperCase(Locale.getDefault()))
+                    v.setTextViewText(R.id.riseZone, time.marker.uppercase(Locale.getDefault()))
                 } else {
                     v.setViewVisibility(R.id.riseZone, View.GONE)
                 }
             }
-            if (moonDay.set == null) {
+            val set = moonDay.descendingEvent()?.time
+            if (set == null) {
                 v.setTextViewText(R.id.setTime, "None")
                 v.setViewVisibility(R.id.setZone, View.GONE)
             } else {
-                val time: Time = formatTime(context, moonDay.set!!, allowSeconds = false, allowRounding = true)
+                val time: Time = formatTime(context, set, allowSeconds = false, allowRounding = true)
                 v.setViewVisibility(R.id.setTime, View.VISIBLE)
                 v.setTextViewText(R.id.setTime, time.time)
                 if (isNotEmpty(time.marker)) {
                     v.setViewVisibility(R.id.setZone, View.VISIBLE)
-                    v.setTextViewText(R.id.setZone, time.marker.toUpperCase(Locale.getDefault()))
+                    v.setTextViewText(R.id.setZone, time.marker.uppercase(Locale.getDefault()))
                 } else {
                     v.setViewVisibility(R.id.setZone, View.GONE)
                 }
@@ -135,7 +118,7 @@ class MoonWidget : AbstractWidget() {
             opts.addFlags(FLAG_ACTIVITY_NO_HISTORY)
             opts.putExtra(EXTRA_APPWIDGET_ID, widgetId)
             opts.data = getWidgetUri("sundroid_moon", widgetId)
-            val pending = PendingIntent.getActivity(context, 0, opts, FLAG_UPDATE_CURRENT)
+            val pending = PendingIntent.getActivity(context, widgetId, opts, FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE)
             remoteViews.setOnClickPendingIntent(R.id.root, pending)
         }
 

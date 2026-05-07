@@ -1,55 +1,39 @@
 package uk.co.sundroid
 
 
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.ActivityTestRule
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.activity.data.DataGroup
-import uk.co.sundroid.util.prefs.ClockType
-import uk.co.sundroid.util.prefs.Prefs
 
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class DaySummaryTest : AbstractDayFragmentTest() {
 
+    private val scenarioRule = ActivityScenarioRule(MainActivity::class.java)
+
     @get:Rule
-    var activityRule: ActivityTestRule<MainActivity> = ActivityTestRule(MainActivity::class.java)
-
-    @Before
-    fun init() {
-        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-        Prefs.setLastDataGroup(targetContext, DataGroup.DAY_SUMMARY)
-
-        // Avoid new install and upgrade dialogs
-        Prefs.setVersion(targetContext, Int.MAX_VALUE)
-
-        // Reset to standard preferences
-        Prefs.setShowSeconds(targetContext, true)
-        Prefs.setShowTimeZone(targetContext, true)
-        Prefs.setClockType(targetContext, ClockType.TWENTYFOUR)
-
-        // Set to Brisbane
-        setLocationInPrefs(BRISBANE)
-    }
+    val rules: RuleChain = RuleChain
+            .outerRule(activityPrefsRule(DataGroup.DAY_SUMMARY))
+            .around(scenarioRule)
 
     @Test
     fun testExpectedDataForEdinburgh() {
-        setLocationWithSearch("Edinburgh")
+        setLocation(scenarioRule.scenario, EDINBURGH)
         setDateWithDatePicker(2020, 1, 10)
-        verifyEvent("sunEvt0", "08:40", "130.7\u00b0")
-        verifyEvent("sunEvt1", "16:00", "229.4\u00b0")
+        verifyEvent("sunEvt0", "08:38", "130.4\u00b0")
+        verifyEvent("sunEvt1", "16:01", "229.7\u00b0")
     }
 
     @Test
     fun testExpectedDataForTromso() {
-        setLocationWithSearch("Tromso")
+        setLocation(scenarioRule.scenario, TROMSO)
         setDateWithDatePicker(2020, 1, 10)
         verifyEvent("sunSpecial", "SET ALL DAY")
         setDateWithDatePicker(2020, 4, 16)
@@ -61,10 +45,10 @@ class DaySummaryTest : AbstractDayFragmentTest() {
 
     @Test
     fun testExpectedDataForBrisbane() {
-        setLocationWithSearch("Brisbane")
+        setLocation(scenarioRule.scenario, BRISBANE)
         setDateWithDatePicker(2020, 1, 10)
-        verifyEvent("sunEvt0", "05:01", "115.7\u00b0")
-        verifyEvent("sunEvt1", "18:48", "244.4\u00b0")
+        verifyEvent("sunEvt0", "05:01", "115.6\u00b0")
+        verifyEvent("sunEvt1", "18:47", "244.5\u00b0")
     }
 
 }

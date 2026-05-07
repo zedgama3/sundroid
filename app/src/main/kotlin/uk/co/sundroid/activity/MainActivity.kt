@@ -7,10 +7,14 @@ import android.view.Menu
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.ActionBarDrawerToggle
+import androidx.core.os.BundleCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import kotlinx.android.synthetic.main.main.*
 import uk.co.sundroid.AbstractActivity
 import uk.co.sundroid.BuildConfig
 import uk.co.sundroid.NavItem
@@ -18,6 +22,7 @@ import uk.co.sundroid.NavItem.NavItemLocation.HEADER
 import uk.co.sundroid.R
 import uk.co.sundroid.activity.data.fragments.AbstractDataFragment
 import uk.co.sundroid.databinding.DialogSaveBinding
+import uk.co.sundroid.databinding.MainBinding
 import uk.co.sundroid.domain.LocationDetails
 import uk.co.sundroid.util.dao.DatabaseHelper
 import uk.co.sundroid.util.isEmpty
@@ -30,6 +35,7 @@ import java.util.*
 
 class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListener {
 
+    private lateinit var b: MainBinding
     private var page: Page = Page.DAY_SUMMARY
 
     var dateCalendar: Calendar = Calendar.getInstance()
@@ -40,8 +46,10 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.main)
-        setSupportActionBar(toolbar)
+        b = MainBinding.inflate(layoutInflater)
+        setContentView(b.root)
+        applySystemBarInsets()
+        setSupportActionBar(b.toolbar)
         initNavigationDrawer()
         supportFragmentManager.addOnBackStackChangedListener(this)
 
@@ -55,6 +63,21 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
         initCalendarAndLocation(forceDateUpdate)
         restoreState(savedInstanceState)
         setPage(page, true)
+    }
+
+    private fun applySystemBarInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val appBarTop = b.appBar.paddingTop
+        val contentBottom = b.content.paddingBottom
+        val navTop = b.navigationView.paddingTop
+        val navBottom = b.navigationView.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            b.appBar.updatePadding(top = appBarTop + systemBars.top)
+            b.content.updatePadding(bottom = contentBottom + systemBars.bottom)
+            b.navigationView.updatePadding(top = navTop + systemBars.top, bottom = navBottom + systemBars.bottom)
+            insets
+        }
     }
 
     public override fun onResume() {
@@ -108,9 +131,9 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
         timeCalendar.timeInMillis
     }
 
-    override fun onSaveInstanceState(state: Bundle) {
-        super.onSaveInstanceState(state)
-        state.apply {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.apply {
             putSerializable(STATE_PAGE, page)
             putLong(STATE_DATE_TIMESTAMP, dateCalendar.timeInMillis)
             putLong(STATE_TIME_TIMESTAMP, timeCalendar.timeInMillis)
@@ -120,9 +143,7 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
     private fun restoreState(state: Bundle?) {
         this.page = Page.DAY_SUMMARY
         if (state != null) {
-            if (state.containsKey(STATE_PAGE)) {
-                this.page = state.get(STATE_PAGE) as Page
-            }
+            BundleCompat.getSerializable(state, STATE_PAGE, Page::class.java)?.let { this.page = it }
             if (state.containsKey(STATE_DATE_TIMESTAMP) && state.containsKey(STATE_TIME_TIMESTAMP)) {
                 this.dateCalendar.timeInMillis = state.getLong(STATE_DATE_TIMESTAMP)
                 this.timeCalendar.timeInMillis = state.getLong(STATE_TIME_TIMESTAMP)
@@ -143,7 +164,7 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
             if (!supportFragmentManager.isStateSaved && (rootFragment?.javaClass != page.fragmentClass || force)) {
                 val tx = supportFragmentManager
                         .beginTransaction()
-                        .replace(R.id.content, page.fragmentClass.newInstance(), ROOT)
+                        .replace(R.id.content, page.fragmentClass.getDeclaredConstructor().newInstance(), ROOT)
                 if (page.dataGroup == null) {
                     tx.addToBackStack(page.name)
                 } else {
@@ -161,15 +182,15 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
     }
 
     fun setToolbarTitle(title: String) {
-        toolbar?.title = title
+        b.toolbar.title = title
     }
 
     fun setToolbarSubtitle(subtitle: String? = null) {
-        toolbar?.subtitle = subtitle
+        b.toolbar.subtitle = subtitle
     }
 
     fun setToolbarSubtitle(subtitle: Int) {
-        toolbar?.setSubtitle(subtitle)
+        b.toolbar.setSubtitle(subtitle)
     }
 
     /**
@@ -177,10 +198,10 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
      */
     private fun initNavigationDrawer() {
         if (!BuildConfig.DEBUG) {
-            navigationView.menu.removeItem(R.id.ephemeris)
+            b.navigationView.menu.removeItem(R.id.ephemeris)
         }
-        navigationView.setNavigationItemSelectedListener { menuItem ->
-            drawerLayout.closeDrawers()
+        b.navigationView.setNavigationItemSelectedListener { menuItem ->
+            b.drawerLayout.closeDrawers()
             when (menuItem.itemId) {
                 R.id.daySummary -> setPage(Page.DAY_SUMMARY)
                 R.id.dayDetail -> setPage(Page.DAY_DETAIL)
@@ -196,9 +217,9 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
             }
             true
         }
-        actionBarDrawerToggle = ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.drawer_open, R.string.drawer_close)
+        actionBarDrawerToggle = ActionBarDrawerToggle(this, b.drawerLayout, b.toolbar, R.string.drawer_open, R.string.drawer_close)
         actionBarDrawerToggle?.let {
-            drawerLayout.addDrawerListener(it)
+            b.drawerLayout.addDrawerListener(it)
             it.syncState()
         }
     }
@@ -271,7 +292,7 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
             Page.fromFragment(root)?.let { page ->
                 this.page = page
                 if (page.navItem > 0) {
-                    navigationView.setCheckedItem(page.navItem)
+                    b.navigationView.setCheckedItem(page.navItem)
                 }
                 val navItems = ArrayList<NavItem>()
                 if (viewConfigurationCallback != null) {
@@ -302,14 +323,14 @@ class MainActivity : AbstractActivity(), FragmentManager.OnBackStackChangedListe
      */
     private fun displayBackButton(enable: Boolean) {
         if (enable) {
-            drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+            b.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
             actionBarDrawerToggle?.isDrawerIndicatorEnabled = false
             supportActionBar?.setDisplayHomeAsUpEnabled(true)
             actionBarDrawerToggle?.toolbarNavigationClickListener = View.OnClickListener {
                 supportFragmentManager.popBackStack()
             }
         } else {
-            drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
+            b.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
             supportActionBar?.setDisplayHomeAsUpEnabled(false)
             actionBarDrawerToggle?.isDrawerIndicatorEnabled = true
             actionBarDrawerToggle?.toolbarNavigationClickListener = null

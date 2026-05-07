@@ -116,10 +116,6 @@ object Calculator {
 
         val day = SunDay()
         eventList.forEach { day.addEvent(it) }
-        day.rise = eventList.findEvent(RISESET, RISING)?.time
-        day.riseAzimuth = (eventList.findEvent(RISESET, RISING)?.azimuth ?: 0.0)
-        day.set = eventList.findEvent(RISESET, DESCENDING)?.time
-        day.setAzimuth = (eventList.findEvent(RISESET, DESCENDING)?.azimuth ?: 0.0)
         day.astDawn = eventList.findEvent(ASTRONOMICAL, RISING)?.time
         day.astDusk = eventList.findEvent(ASTRONOMICAL, DESCENDING)?.time
         day.ntcDawn = eventList.findEvent(NAUTICAL, RISING)?.time
@@ -128,8 +124,6 @@ object Calculator {
         day.civDusk = eventList.findEvent(CIVIL, DESCENDING)?.time
         day.ghEnd = eventList.findEvent(GOLDENHOUR, RISING)?.time
         day.ghStart = eventList.findEvent(GOLDENHOUR, DESCENDING)?.time
-        day.transit = eventList.findEvent(TRANSIT, Direction.TRANSIT)?.time
-        day.transitAppElevation = eventList.findEvent(TRANSIT, Direction.TRANSIT)?.elevation ?: 0.0
         return day
     }
 
@@ -154,25 +148,12 @@ object Calculator {
 
         eventSet = TreeSet(eventSet.filter { e -> e.time.get(Calendar.DAY_OF_YEAR) == dateMidnight.get(Calendar.DAY_OF_YEAR) })
 
-        // TODO replace rise, set transit fields with BodyDayEvent to avoid translation
         val day = BodyDay()
-        eventSet.firstOrNull { e -> e.direction == RISING }?.let {
-            day.rise = it.time
-            day.riseAzimuth = it.azimuth ?: 0.0
-        }
-        eventSet.firstOrNull { e -> e.direction == DESCENDING }?.let {
-            day.set = it.time
-            day.setAzimuth = it.azimuth ?: 0.0
-        }
-        eventSet.firstOrNull { e -> e.direction == Direction.TRANSIT }?.let {
-            day.transit = it.time
-            day.transitAppElevation = it.elevation ?: 0.0
-        }
-        eventSet.filter { it.direction != Direction.TRANSIT }.forEach { day.addEvent(it) }
+        eventSet.forEach { day.addEvent(it) }
 
         if (firstRise != null && followingSet != null) {
             day.uptimeHours = (followingSet.time.timeInMillis - firstRise.time.timeInMillis) / (1000.0 * 60.0 * 60.0)
-        } else if (day.transitAppElevation > 0.0) {
+        } else if ((day.transitEvent()?.elevation ?: 0.0) > 0.0) {
             day.riseSetType = RiseSetType.RISEN
         } else {
             day.riseSetType = RiseSetType.SET

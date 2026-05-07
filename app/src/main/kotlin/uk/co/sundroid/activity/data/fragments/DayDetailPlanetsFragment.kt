@@ -44,9 +44,11 @@ class DayDetailPlanetsFragment : AbstractDayDetailFragment() {
                             var noTransit = false
                             var noUptime = false
 
-                            if (day.riseSetType !== RiseSetType.SET && day.transitAppElevation > 0) {
-                                val noon = formatTimeStr(requireContext(), day.transit!!, false, html = true)
-                                modifyChild(row, planetTransitTime, html = "$noon &nbsp; ${formatElevation(day.transitAppElevation)}")
+                            val transit = day.transitEvent()
+                            val transitElevation = transit?.elevation ?: 0.0
+                            if (day.riseSetType !== RiseSetType.SET && transit != null && transitElevation > 0) {
+                                val noon = formatTimeStr(requireContext(), transit.time, false, html = true)
+                                modifyChild(row, planetTransitTime, html = "$noon &nbsp; ${formatElevation(transitElevation)}")
                             } else {
                                 modifyChild(row, planetTransit, visibility = GONE)
                                 noTransit = true

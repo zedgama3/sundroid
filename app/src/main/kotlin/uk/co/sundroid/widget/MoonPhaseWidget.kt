@@ -1,6 +1,7 @@
 package uk.co.sundroid.widget
 
 import android.app.PendingIntent
+import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID
@@ -24,17 +25,6 @@ class MoonPhaseWidget : AbstractWidget() {
 
     override val widgetClass: Class<*>
         get() = MoonPhaseWidget::class.java
-
-    /**
-     * Show locating message.
-     */
-    override fun showLocating(context: Context, id: Int) {
-        val v = RemoteViews(context.packageName, R.layout.widget_moon_phase)
-        v.setViewVisibility(R.id.message, View.VISIBLE)
-        v.setTextViewText(R.id.message, "LOCATING ...")
-        staticResetTapAction(v, context, id)
-        AppWidgetManager.getInstance(context).updateAppWidget(id, v)
-    }
 
     /**
      * Show an error message.
@@ -78,7 +68,7 @@ class MoonPhaseWidget : AbstractWidget() {
             opts.addFlags(FLAG_ACTIVITY_NO_HISTORY)
             opts.putExtra(EXTRA_APPWIDGET_ID, widgetId)
             opts.data = getWidgetUri("sundroid_moonphase", widgetId)
-            val pending = PendingIntent.getActivity(context, 0, opts, FLAG_UPDATE_CURRENT)
+            val pending = PendingIntent.getActivity(context, widgetId, opts, FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE)
             remoteViews.setOnClickPendingIntent(R.id.root, pending)
         }
 

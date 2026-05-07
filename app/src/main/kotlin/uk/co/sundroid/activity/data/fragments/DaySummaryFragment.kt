@@ -14,10 +14,9 @@ import uk.co.sundroid.util.astro.math.SunCalculator
 import uk.co.sundroid.util.theme.*
 import uk.co.sundroid.util.time.*
 
-import kotlinx.android.synthetic.main.frag_data_daysummary.moonImage
-import kotlinx.android.synthetic.main.frag_data_daysummary.moonPhase
 import uk.co.sundroid.util.astro.RiseSetType.*
 import uk.co.sundroid.activity.MainActivity
+import uk.co.sundroid.databinding.FragDataDaysummaryBinding
 import uk.co.sundroid.util.astro.*
 import uk.co.sundroid.util.geometry.formatBearing
 import java.util.*
@@ -33,13 +32,14 @@ class DaySummaryFragment : AbstractDayFragment() {
 
     @SuppressLint("SetTextI18n")
     override fun updateData(view: View) {
+        val b = FragDataDaysummaryBinding.bind(view)
         val location = getLocation()
         val calendar = getDateCalendar()
 
         val sunDay: SunDay = SunCalculator.calcDay(location.location, calendar, RISESET)
         val moonDay: MoonDay = BodyPositionCalculator.calcDay(Body.MOON, location.location, calendar, false) as MoonDay
 
-        moonImage.setOrientationAngles(moonDay.orientationAngles)
+        b.moonImage.setOrientationAngles(moonDay.orientationAngles)
 
         val sunEventsRow = view.findViewById<ViewGroup>(sunEventsRow)
         modify(sunEventsRow, visibility = VISIBLE)
@@ -96,7 +96,7 @@ class DaySummaryFragment : AbstractDayFragment() {
                 moonEventsRow.addView(eventCell)
             }
         }
-        modify(moonPhase, html = (moonDay.phase.displayName.toUpperCase(Locale.getDefault()) + (moonDay.phaseEvent?.let {
+        modify(b.moonPhase, html = (moonDay.phase.displayName.uppercase(Locale.getDefault()) + (moonDay.phaseEvent?.let {
             " at " + formatTimeStr(requireContext(), it.time, false, html = true)
         } ?: "")))
     }

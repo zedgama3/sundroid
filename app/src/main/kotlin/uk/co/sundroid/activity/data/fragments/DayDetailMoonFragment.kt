@@ -81,11 +81,13 @@ class DayDetailMoonFragment : AbstractDayDetailFragment() {
                         var noTransit = true
                         var noUptime = true
 
-                        if (day.riseSetType !== RiseSetType.SET && day.transitAppElevation > 0) {
-                            val noon = formatTimeStr(requireContext(), day.transit!!, false, html = true)
+                        val transit = day.transitEvent()
+                        val transitElevation = transit?.elevation ?: 0.0
+                        if (day.riseSetType !== RiseSetType.SET && transit != null && transitElevation > 0) {
+                            val noon = formatTimeStr(requireContext(), transit.time, false, html = true)
                             noTransit = false
                             modifyChild(view, moonTransit, visibility = VISIBLE)
-                            modifyChild(view, moonTransitTime, html = "$noon &nbsp; ${formatElevation(day.transitAppElevation)}")
+                            modifyChild(view, moonTransitTime, html = "$noon &nbsp; ${formatElevation(transitElevation)}")
                         } else {
                             modifyChild(view, moonTransit, visibility = GONE)
                         }
@@ -121,7 +123,7 @@ class DayDetailMoonFragment : AbstractDayDetailFragment() {
 
                         modifyChild(view, moonTransitUptime, moonTransitUptimeDivider, visibility = if (noTransit && noUptime) GONE else VISIBLE)
 
-                        modifyChild(view, moonPhase, visibility = VISIBLE, html = (day.phase.displayName.toUpperCase(Locale.getDefault()) + (day.phaseEvent?.let {
+                        modifyChild(view, moonPhase, visibility = VISIBLE, html = (day.phase.displayName.uppercase(Locale.getDefault()) + (day.phaseEvent?.let {
                             " at " + formatTimeStr(requireContext(), it.time, false, html = true)
                         } ?: "")))
                         modifyChild(view, moonIllumination, text = "${day.illumination}%")

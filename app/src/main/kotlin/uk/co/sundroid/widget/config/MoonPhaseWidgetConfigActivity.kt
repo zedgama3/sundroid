@@ -9,7 +9,7 @@ class MoonPhaseWidgetConfigActivity : AbstractWidgetConfigurationActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         b.header.text = "Moon Phase Widget"
-        b.intro.text = "This widget shows an approximate view of the moon as it appears at your location, updated every hour. Lunar librations are not simulated.\n\nYou can scale the widget by long pressing it and dragging the handles."
+        b.intro.text = "This widget shows an approximate view of the moon for a saved location, updated every 2 hours. Lunar librations are not simulated.\n\nYou can scale the widget by long pressing it and dragging the handles."
         b.shadowOpacity.visibility = View.VISIBLE
         b.shadowSize.visibility = View.VISIBLE
         b.shadowOpacitySeek.progress = Prefs.widgetPhaseShadowOpacity(this, rnc.widgetId)

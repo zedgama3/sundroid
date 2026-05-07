@@ -47,28 +47,6 @@
                 android:textColor="?body_text"
                 android:textSize="16sp" />
 
-            <LinearLayout
-                android:id="@+id/permissionWarning"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="15dp"
-                android:background="#ffcc00"
-                android:padding="3dp">
-
-                <TextView
-                    android:id="@+id/permissionWarningButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/ripple_background"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_horizontal"
-                    android:padding="10dp"
-                    android:text="Background location permission is disabled. Tap to fix."
-                    android:textColor="#ffcc00"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
             <View
                 style="@style/listMenuDivider"
                 android:layout_marginTop="15dp"

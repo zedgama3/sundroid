@@ -75,11 +75,11 @@ object BodyPositionCalculator {
 
             if (transitAndLength && hour > 0 && hour <= 24 && sector(hourAzs[hour]) != sector(hourAzs[hour - 1])) {
                 val noon = binarySearchNoon(body, location, sector(hourAzs[hour]), calendar.timeInMillis, 30 * 60 * 1000, -1, 0)
-                if (bodyDay.transit == null || noon.appElevation > bodyDay.transitAppElevation) {
+                val currentTransit = bodyDay.transitEvent()
+                if (currentTransit == null || noon.appElevation > (currentTransit.elevation ?: 0.0)) {
                     val noonCal = Calendar.getInstance(dateMidnight.timeZone)
                     noonCal.timeInMillis = noon.timestamp
-                    bodyDay.transit = noonCal
-                    bodyDay.transitAppElevation = noon.appElevation
+                    bodyDay.addTransit(noonCal, noon.appElevation, noon.azimuth)
                 }
             }
 
@@ -115,23 +115,15 @@ object BodyPositionCalculator {
                         if (sign(hourEls[hour - 1], radiusCorrection) < 0) {
                             if (hour <= 24 && calendar.get(Calendar.DAY_OF_YEAR) == dateMidnight.get(Calendar.DAY_OF_YEAR)) {
                                 val riseCalendar = clone(calendar)
-                                if (bodyDay.rise == null) {
-                                    bodyDay.rise = riseCalendar
-                                    bodyDay.riseAzimuth = azimuth
-                                }
                                 bodyDay.addEvent(BodyDayEvent(RISESET, RISING, riseCalendar, azimuth))
                             }
                         } else {
                             if (hour <= 24 && calendar.get(Calendar.DAY_OF_YEAR) == dateMidnight.get(Calendar.DAY_OF_YEAR)) {
                                 val setCalendar = clone(calendar)
-                                if (bodyDay.set == null) {
-                                    bodyDay.set = setCalendar
-                                    bodyDay.setAzimuth = azimuth
-                                }
                                 bodyDay.addEvent(BodyDayEvent(RISESET, DESCENDING, setCalendar, azimuth))
                             }
-                            if (bodyDay.rise != null) {
-                                bodyDay.uptimeHours = (calendar.timeInMillis - bodyDay.rise!!.timeInMillis) / (1000.0 * 60.0 * 60.0)
+                            bodyDay.risingEvent()?.let { rise ->
+                                bodyDay.uptimeHours = (calendar.timeInMillis - rise.time.timeInMillis) / (1000.0 * 60.0 * 60.0)
                             }
                         }
                         break
@@ -146,12 +138,12 @@ object BodyPositionCalculator {
 
             // Abort at 24 hours if there has been no rise, an uptime has been calculated already, or
             // the uptime is not needed.
-            if (hour > 24 && (bodyDay.rise == null || bodyDay.uptimeHours != 0.0 || !transitAndLength)) {
+            if (hour > 24 && (bodyDay.risingEvent() == null || bodyDay.uptimeHours != 0.0 || !transitAndLength)) {
                 break
             }
         }
 
-        if (bodyDay.rise == null && bodyDay.set == null) {
+        if (bodyDay.risingEvent() == null && bodyDay.descendingEvent() == null) {
             bodyDay.riseSetType = if (hourEls[12] > 0) RiseSetType.RISEN else RiseSetType.SET
         }
 

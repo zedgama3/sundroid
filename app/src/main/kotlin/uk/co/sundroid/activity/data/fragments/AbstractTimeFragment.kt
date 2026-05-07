@@ -12,12 +12,9 @@ import android.widget.DatePicker
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.TimePicker
-import kotlinx.android.synthetic.main.inc_timebar.*
-import kotlinx.android.synthetic.main.inc_timebar.dateButton
-import kotlinx.android.synthetic.main.inc_timebar.dateDMY
-import kotlinx.android.synthetic.main.inc_timebar.dateWeekday
-import kotlinx.android.synthetic.main.inc_timebar.zoneButton
+import uk.co.sundroid.R
 import uk.co.sundroid.activity.Page
+import uk.co.sundroid.databinding.IncTimebarBinding
 import uk.co.sundroid.util.time.formatTimeStr
 import uk.co.sundroid.util.view.ButtonDragGestureDetector
 import uk.co.sundroid.util.view.ButtonDragGestureDetector.ButtonDragGestureDetectorListener
@@ -33,6 +30,7 @@ abstract class AbstractTimeFragment : AbstractDataFragment(), OnSeekBarChangeLis
 
     private val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.US)
     private val weekdayFormat = SimpleDateFormat("EEEE", Locale.US)
+    private var timeBinding: IncTimebarBinding? = null
 
     protected abstract val layout: Int
 
@@ -41,11 +39,18 @@ abstract class AbstractTimeFragment : AbstractDataFragment(), OnSeekBarChangeLis
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        timeBinding = IncTimebarBinding.bind(view.findViewById(R.id.incTimeBar))
         initGestures()
         updateDate()
         updateTime()
         initialise()
         updateData(view, false)
+    }
+
+    override fun onDestroyView() {
+        timeBinding = null
+        super.onDestroyView()
     }
 
     override fun update(dateChanged: Boolean, timeChanged: Boolean) {
@@ -78,9 +83,10 @@ abstract class AbstractTimeFragment : AbstractDataFragment(), OnSeekBarChangeLis
             override fun onButtonDragRight() = calendarDiff(DAY_OF_MONTH, 1)
         }
         val dateDetector = GestureDetector(requireContext(), ButtonDragGestureDetector(dateListener, requireContext()))
-        zoneButton.setOnClickListener { setPage(Page.TIME_ZONE) }
-        dateButton.setOnClickListener { showDatePicker() }
-        dateButton.setOnTouchListener { _, e -> dateDetector.onTouchEvent(e) }
+        val b = timeBinding ?: return
+        b.zoneButton.setOnClickListener { setPage(Page.TIME_ZONE) }
+        b.dateButton.setOnClickListener { showDatePicker() }
+        b.dateButton.setOnTouchListener { _, e -> dateDetector.onTouchEvent(e) }
 
         val timeListener = object : ButtonDragGestureDetectorListener {
             override fun onButtonDragUp() = calendarDiff(HOUR_OF_DAY, -1)
@@ -89,9 +95,9 @@ abstract class AbstractTimeFragment : AbstractDataFragment(), OnSeekBarChangeLis
             override fun onButtonDragRight() = calendarDiff(MINUTE, 1)
         }
         val timeDetector = GestureDetector(requireContext(), ButtonDragGestureDetector(timeListener, requireContext()))
-        timeButton.setOnClickListener { showTimePicker() }
-        timeButton.setOnTouchListener { _, e -> timeDetector.onTouchEvent(e) }
-        timeSeeker.setOnSeekBarChangeListener(this)
+        b.timeButton.setOnClickListener { showTimePicker() }
+        b.timeButton.setOnTouchListener { _, e -> timeDetector.onTouchEvent(e) }
+        b.timeSeeker.setOnSeekBarChangeListener(this)
     }
 
     private fun updateDate() {
@@ -101,15 +107,15 @@ abstract class AbstractTimeFragment : AbstractDataFragment(), OnSeekBarChangeLis
         weekdayFormat.timeZone = calendar.timeZone
         val date = dateFormat.format(Date(calendar.timeInMillis))
         val weekday = weekdayFormat.format(Date(calendar.timeInMillis))
-        dateDMY.text = date
-        dateWeekday.text = weekday
+        timeBinding?.dateDMY?.text = date
+        timeBinding?.dateWeekday?.text = weekday
     }
 
     private fun updateTime() {
         val calendar = getTimeCalendar()
         val time = formatTimeStr(requireContext(), calendar, allowSeconds = false, allowRounding = false)
-        timeHM.text = time
-        timeSeeker.progress = calendar.get(HOUR_OF_DAY) * 60 + calendar.get(MINUTE)
+        timeBinding?.timeHM?.text = time
+        timeBinding?.timeSeeker?.progress = calendar.get(HOUR_OF_DAY) * 60 + calendar.get(MINUTE)
     }
 
     private fun showDatePicker() {

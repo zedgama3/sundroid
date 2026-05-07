@@ -39,10 +39,7 @@ class DayEventsPickerFragment : DialogFragment() {
         builder.setTitle("Select events")
         builder.setPositiveButton("OK") { _, _ -> run {
             Setting.values().forEachIndexed { i, setting -> Prefs.setShowElement(requireContext(), setting.ref, currentEvents[i]) }
-            val parent = targetFragment
-            if (parent is OnViewPrefsChangedListener) {
-                (parent as OnViewPrefsChangedListener).onViewPrefsUpdated()
-            }
+            parentFragmentManager.setFragmentResult(OnViewPrefsChangedListener.REQUEST_KEY, Bundle.EMPTY)
         }}
         builder.setNegativeButton("Cancel", null)
         return builder.create()
@@ -61,7 +58,6 @@ class DayEventsPickerFragment : DialogFragment() {
             Setting.values().forEachIndexed { i, setting -> currentEvents[i] = Prefs.showElement(target.requireContext(), setting.ref, true) }
             DayEventsPickerFragment().apply {
                 arguments = save(currentEvents)
-                setTargetFragment(target, 0)
                 show(target.parentFragmentManager, "SETTINGS")
             }
         }

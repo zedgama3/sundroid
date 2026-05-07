@@ -14,7 +14,7 @@ fun shortDateAndMonth(calendar: Calendar, html: Boolean = false, upperCase: Bool
     var date = dom.toString()
     var month = getShortMonth(calendar)
     if (upperCase) {
-        month = month.toUpperCase(Locale.getDefault())
+        month = month.uppercase()
     }
     date += when {
         arrayOf(1, 21, 31).contains(dom) -> if (html) "<small>ST</small>" else "st"

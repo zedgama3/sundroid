@@ -3,12 +3,10 @@ package uk.co.sundroid.activity.data.fragments
 import androidx.fragment.app.Fragment
 import android.os.Bundle
 import android.view.View
-import androidx.fragment.app.FragmentManager
-import android.content.Intent
-import androidx.fragment.app.FragmentPagerAdapter
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import androidx.viewpager.widget.ViewPager
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import uk.co.sundroid.R
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.activity.data.fragments.dialogs.settings.DayEventsPickerFragment
@@ -20,9 +18,10 @@ class DayDetailFragment : AbstractDayFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val viewPager = view.findViewById(R.id.viewPager) as ViewPager
-        viewPager.adapter = DayDetailTabsAdapter(childFragmentManager)
-        viewPager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
+        val viewPager = view.findViewById(R.id.viewPager) as ViewPager2
+        val adapter = DayDetailTabsAdapter(this)
+        viewPager.adapter = adapter
+        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 if (position == 3) {
                     (activity as MainActivity).setViewConfigurationCallback({ DayEventsPickerFragment.show(this@DayDetailFragment) })
@@ -32,7 +31,9 @@ class DayDetailFragment : AbstractDayFragment() {
             }
         })
         val tabLayout = view.findViewById(R.id.tabLayout) as TabLayout
-        tabLayout.setupWithViewPager(viewPager)
+        TabLayoutMediator(tabLayout, viewPager) { tab, position ->
+            tab.text = adapter.getPageTitle(position)
+        }.attach()
     }
 
     override fun onResume() {
@@ -41,15 +42,15 @@ class DayDetailFragment : AbstractDayFragment() {
     }
 
     override fun updateData(view: View) {
-        LocalBroadcastManager.getInstance(requireContext()).sendBroadcast(Intent("update"))
+        childFragmentManager.setFragmentResult(AbstractDayDetailFragment.UPDATE_REQUEST, Bundle.EMPTY)
     }
 
-    class DayDetailTabsAdapter(fm: FragmentManager) : FragmentPagerAdapter(fm) {
-        override fun getCount(): Int {
+    class DayDetailTabsAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
+        override fun getItemCount(): Int {
             return 4
         }
 
-        override fun getPageTitle(position: Int): CharSequence {
+        fun getPageTitle(position: Int): CharSequence {
             return when (position) {
                 1 -> "Moon"
                 2 -> "Planets"
@@ -58,7 +59,7 @@ class DayDetailFragment : AbstractDayFragment() {
             }
         }
 
-        override fun getItem(position: Int): Fragment {
+        override fun createFragment(position: Int): Fragment {
             return when(position) {
                 1 -> DayDetailMoonFragment()
                 2 -> DayDetailPlanetsFragment()

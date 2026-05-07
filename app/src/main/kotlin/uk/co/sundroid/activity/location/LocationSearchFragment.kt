@@ -18,7 +18,7 @@ import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.databinding.LocSearchBinding
 import uk.co.sundroid.databinding.LocSearchRowBinding
 import uk.co.sundroid.domain.LocationDetails
-import uk.co.sundroid.util.async.Async
+import uk.co.sundroid.util.async.async
 import uk.co.sundroid.util.isNotEmpty
 import uk.co.sundroid.util.location.Geocoder
 import java.util.*
@@ -71,9 +71,12 @@ class LocationSearchFragment : AbstractFragment() {
         b.searchListWrapper.visibility = GONE
         showProgress(this, "Searching...")
 
-        Async(
+        async(
                 inBackground = { Geocoder.search(searchValue, requireContext()) },
-                onFail = { showAlert(requireContext(), parentFragmentManager, loc_search_error_title, loc_search_error_msg) },
+                onFail = {
+                    closeProgress(this)
+                    showAlert(requireContext(), parentFragmentManager, loc_search_error_title, loc_search_error_msg)
+                },
                 onDone = { results -> run {
                     closeProgress(this)
                     if (results.isEmpty()) {
@@ -86,7 +89,7 @@ class LocationSearchFragment : AbstractFragment() {
                         listAdapter?.addAll(results)
                     }
                 }}
-        ).execute()
+        )
     }
 
     private inner class SearchResultAdapter(list: ArrayList<LocationDetails>) : ArrayAdapter<LocationDetails>(requireContext(), R.layout.loc_search_row, list) {

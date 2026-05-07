@@ -4,4 +4,8 @@ interface OnViewPrefsChangedListener {
 
     fun onViewPrefsUpdated()
 
+    companion object {
+        const val REQUEST_KEY = "uk.co.sundroid.VIEW_PREFS_CHANGED"
+    }
+
 }

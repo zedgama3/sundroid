@@ -14,6 +14,7 @@ captures/
 # IntelliJ project files
 *.iml
 .idea/
+.vscode/
 
 # Misc
 .DS_Store

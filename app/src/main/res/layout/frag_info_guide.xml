@@ -118,7 +118,7 @@
             >
             <TextView
                 style="@style/bodyText"
-                android:text="This app includes four widgets, one for sunrise and sunset, one for moonrise, moonset and phases of the moon, and for sun and moon combined, and one that shows the current moon phase only. To add them to your home screen, press and hold an empty space, then select Widgets and scroll down to Sundroid.\n\nBy default these widgets update to your current location shortly after midnight every day, and you can also tap them at any time to select a saved location or refresh the current location. If you leave your phone in airplane mode or turn off location overnight, the widgets will use the best available saved location, which may be out of date."
+                android:text="This app includes four widgets, one for sunrise and sunset, one for moonrise, moonset and phases of the moon, and for sun and moon combined, and one that shows the current moon phase only. To add them to your home screen, press and hold an empty space, then select Widgets and scroll down to Sundroid.\n\nWidgets update from locations you have saved in the app. Tap a widget to refresh it, change its settings, or choose another saved location."
                 />
         </LinearLayout>
 

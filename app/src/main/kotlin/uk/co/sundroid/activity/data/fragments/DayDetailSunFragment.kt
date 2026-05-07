@@ -1,6 +1,5 @@
 package uk.co.sundroid.activity.data.fragments
 
-import android.os.Handler
 import android.view.View
 import android.view.View.VISIBLE
 import android.view.View.GONE
@@ -9,6 +8,7 @@ import uk.co.sundroid.R
 import uk.co.sundroid.R.id.*
 import uk.co.sundroid.util.astro.Body
 import uk.co.sundroid.util.astro.RiseSetType
+import uk.co.sundroid.util.astro.SunDay
 import uk.co.sundroid.util.astro.YearData
 import uk.co.sundroid.util.astro.math.SunCalculator
 import uk.co.sundroid.util.astro.BodyDayEvent.Event.RISESET
@@ -18,18 +18,17 @@ import uk.co.sundroid.util.astro.YearData.Event
 import uk.co.sundroid.util.astro.YearData.EventType
 import uk.co.sundroid.util.time.*
 import uk.co.sundroid.util.html
+import uk.co.sundroid.util.async.async
 
 import java.util.Calendar
 
 import uk.co.sundroid.util.time.formatDurationHMS
 
-import kotlinx.android.synthetic.main.frag_data_daydetail_sun.*
+import uk.co.sundroid.databinding.FragDataDaydetailSunBinding
 import uk.co.sundroid.util.astro.BodyDayEvent.Direction.*
 import kotlin.math.abs
 
 class DayDetailSunFragment : AbstractDayDetailFragment() {
-
-    private val handler = Handler()
 
     override val layout: Int
         get() = R.layout.frag_data_daydetail_sun
@@ -38,18 +37,19 @@ class DayDetailSunFragment : AbstractDayDetailFragment() {
         val location = getLocation()
         val calendar = getDateCalendar()
 
-        val thread = object : Thread() {
-            override fun run() {
-                if (!isSafe) {
-                    return
-                }
-
-                val yearEvents = YearData.getYearEvents(calendar.get(Calendar.YEAR), calendar.timeZone)
-                val yearEvent: Event? = yearEvents.lastOrNull { it.type.body === Body.SUN && isSameDay(calendar, it.time) }
-                val day = SunCalculator.calcDay(location.location, calendar)
-
-                handler.post {
+        class Data(val yearEvent: Event?, val day: SunDay)
+        async(
+                inBackground = {
+                    val yearEvents = YearData.getYearEvents(calendar.get(Calendar.YEAR), calendar.timeZone)
+                    val yearEvent: Event? = yearEvents.lastOrNull { it.type.body === Body.SUN && isSameDay(calendar, it.time) }
+                    val day = SunCalculator.calcDay(location.location, calendar)
+                    Data(yearEvent, day)
+                },
+                onDone = { data ->
                     if (isSafe) {
+                        val b = FragDataDaydetailSunBinding.bind(view)
+                        val yearEvent = data.yearEvent
+                        val day = data.day
                         if (yearEvent != null) {
                             view.findViewById<View>(R.id.sunEvent).setOnClickListener(null)
                             modifyChild(view, R.id.sunEvent, visibility = VISIBLE)
@@ -75,11 +75,13 @@ class DayDetailSunFragment : AbstractDayDetailFragment() {
                         var noTransit = true
                         var noUptime = true
 
-                        if (day.riseSetType !== RiseSetType.SET && day.transitAppElevation > 0) {
-                            val noon = formatTimeStr(requireContext(), day.transit!!, false, html = true)
+                        val transit = day.transitEvent()
+                        val transitElevation = transit?.elevation ?: 0.0
+                        if (day.riseSetType !== RiseSetType.SET && transit != null && transitElevation > 0) {
+                            val noon = formatTimeStr(requireContext(), transit.time, false, html = true)
                             noTransit = false
                             modifyChild(view, R.id.sunTransit, visibility = VISIBLE)
-                            modifyChild(view, R.id.sunTransitTime, html = "$noon &nbsp; ${formatElevation(day.transitAppElevation)}")
+                            modifyChild(view, R.id.sunTransitTime, html = "$noon &nbsp; ${formatElevation(transitElevation)}")
                         } else {
                             modifyChild(view, R.id.sunTransit, visibility = GONE)
                         }
@@ -120,12 +122,12 @@ class DayDetailSunFragment : AbstractDayDetailFragment() {
 
                         day.apply {
                             hashMapOf(
-                                    sunCivDawnTime to civDawn,
-                                    sunCivDuskTime to civDusk,
-                                    sunNtcDawnTime to ntcDawn,
-                                    sunNtcDuskTime to ntcDusk,
-                                    sunAstDawnTime to astDawn,
-                                    sunAstDuskTime to astDusk
+                                    b.sunCivDawnTime to civDawn,
+                                    b.sunCivDuskTime to civDusk,
+                                    b.sunNtcDawnTime to ntcDawn,
+                                    b.sunNtcDuskTime to ntcDusk,
+                                    b.sunAstDawnTime to astDawn,
+                                    b.sunAstDuskTime to astDusk
                             ).forEach {
                                 (view, time) -> view.text = html(time?.let { formatTimeStr(requireContext(), it, html = true) } ?: "-")
                             }
@@ -133,9 +135,7 @@ class DayDetailSunFragment : AbstractDayDetailFragment() {
                         modifyChild(view, R.id.sunDataBox, visibility = VISIBLE)
                     }
                 }
-            }
-        }
-        thread.start()
+        )
     }
 
 

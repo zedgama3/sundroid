@@ -78,10 +78,7 @@ class TrackerSettingsFragment : DialogFragment() {
                 Prefs.setSunTrackerHourMarkers(requireContext(), view.trackerSettingHourMarkers.isChecked)
                 Prefs.setSunTrackerText(requireContext(), view.trackerSettingText.isChecked)
 
-                val parent = targetFragment
-                if (parent != null && parent is OnViewPrefsChangedListener) {
-                    (parent as OnViewPrefsChangedListener).onViewPrefsUpdated()
-                }
+                parentFragmentManager.setFragmentResult(OnViewPrefsChangedListener.REQUEST_KEY, Bundle.EMPTY)
             }
         }.create()
     }

@@ -15,10 +15,7 @@ class CalendarSelectorFragment : DialogFragment() {
 
     private fun setCalendarView(calendarView: CalendarView) {
         Prefs.setLastCalendar(requireContext(), calendarView)
-        val parent = targetFragment
-        if (parent != null && parent is OnViewPrefsChangedListener) {
-            (parent as OnViewPrefsChangedListener).onViewPrefsUpdated()
-        }
+        parentFragmentManager.setFragmentResult(OnViewPrefsChangedListener.REQUEST_KEY, Bundle.EMPTY)
         dismiss()
     }
 

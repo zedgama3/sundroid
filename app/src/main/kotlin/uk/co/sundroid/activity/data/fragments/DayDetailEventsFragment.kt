@@ -29,8 +29,8 @@ class DayDetailEventsFragment : AbstractDayDetailFragment() {
 
                     if (prefs.showElement("evtByTimeSun")) {
                         SunCalculator.calcDay(location.location, calendar).apply {
-                            rise?.let { add("Sunrise", it, riseAzimuth) }
-                            set?.let { add("Sunset", it, setAzimuth) }
+                            risingEvent()?.let { add("Sunrise", it.time, it.azimuth) }
+                            descendingEvent()?.let { add("Sunset", it.time, it.azimuth) }
                             astDawn?.let { add("Astronomical dawn", it) }
                             astDusk?.let { add("Astronomical dusk", it) }
                             ntcDawn?.let { add("Nautical dawn", it) }
@@ -39,9 +39,9 @@ class DayDetailEventsFragment : AbstractDayDetailFragment() {
                             civDusk?.let { add("Civil dusk", it) }
                             ghEnd?.let { add("Golden hour end", it) }
                             ghStart?.let { add("Golden hour start", it) }
-                            transit?.let {
+                            transitEvent()?.let {
                                 if (riseSetType !== RiseSetType.SET) {
-                                    add("Solar noon", it)
+                                    add("Solar noon", it.time)
                                 }
                             }
                         }
@@ -49,16 +49,16 @@ class DayDetailEventsFragment : AbstractDayDetailFragment() {
 
                     if (prefs.showElement("evtByTimeMoon")) {
                         (BodyPositionCalculator.calcDay(Body.MOON, location.location, calendar, false) as MoonDay).apply {
-                            rise?.let { add("Moonrise", it, riseAzimuth) }
-                            set?.let { add("Moonset", it, setAzimuth) }
+                            risingEvent()?.let { add("Moonrise", it.time, it.azimuth) }
+                            descendingEvent()?.let { add("Moonset", it.time, it.azimuth) }
                         }
                     }
 
                     if (prefs.showElement("evtByTimePlanets", false)) {
                         for (planet in Body.PLANETS) {
                             BodyPositionCalculator.calcDay(planet, location.location, calendar, true).apply {
-                                rise?.let { add("${planet.displayName} rise", it, riseAzimuth) }
-                                set?.let { add("${planet.displayName} set", it, setAzimuth) }
+                                risingEvent()?.let { add("${planet.displayName} rise", it.time, it.azimuth) }
+                                descendingEvent()?.let { add("${planet.displayName} set", it.time, it.azimuth) }
                             }
                         }
                     }
@@ -80,7 +80,7 @@ class DayDetailEventsFragment : AbstractDayDetailFragment() {
                             toggle(view, on = eventsTable, off = eventsNone)
                             for (event in eventsList) {
                                 val eventRow = inflate(R.layout.frag_data_daydetail_events_row)
-                                modifyChild(eventRow, eventName, text = event.name.toUpperCase(Locale.getDefault()))
+                                modifyChild(eventRow, eventName, text = event.name.uppercase())
                                 modifyChild(eventRow, eventTime, html = formatTimeStr(requireContext(), event.time, true, html = true))
                                 modifyChild(eventRow, eventAz, text = if (event.azimuth != null) formatBearing(requireContext(), event.azimuth, location.location, calendar) else " ")
                                 table.addView(eventRow)

@@ -6,11 +6,11 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.TableRow
 import android.widget.TextView
-import kotlinx.android.synthetic.main.frag_data_calendars.*
 import uk.co.sundroid.R
 import uk.co.sundroid.R.id.*
 import uk.co.sundroid.activity.MainActivity
 import uk.co.sundroid.activity.data.fragments.dialogs.settings.CalendarSelectorFragment
+import uk.co.sundroid.databinding.FragDataCalendarsBinding
 import uk.co.sundroid.util.astro.*
 import uk.co.sundroid.util.astro.BodyDayEvent.Direction.DESCENDING
 import uk.co.sundroid.util.astro.BodyDayEvent.Direction.RISING
@@ -42,8 +42,7 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
 
     private fun openSettingsDialog() {
         val pickerDialog = CalendarSelectorFragment.newInstance()
-        pickerDialog.setTargetFragment(this, 0)
-        pickerDialog.show(requireFragmentManager(), "calendarPicker")
+        pickerDialog.show(parentFragmentManager, "calendarPicker")
     }
 
     override fun onResume() {
@@ -55,21 +54,22 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
     }
 
     override fun updateData(view: View) {
+        val b = FragDataCalendarsBinding.bind(view)
         (activity as MainActivity).apply {
             setToolbarSubtitle(Prefs.lastCalendar(requireContext()).title)
         }
         val calendarView = Prefs.lastCalendar(requireContext())
         if (prefs.showElement("tipCalendarView", true)) {
-            modify(tip, visibility = VISIBLE)
-            tipHide.setOnClickListener {
+            modify(b.tip, visibility = VISIBLE)
+            b.tipHide.setOnClickListener {
                 prefs.setShowElement("tipCalendarView", false)
-                modify(tip, visibility = GONE)
+                modify(b.tip, visibility = GONE)
             }
         }
         if (calendarView.grid) {
-            modify(calendarList, visibility = GONE)
+            modify(b.calendarList, visibility = GONE)
         } else {
-            modify(calendarGrid, visibility = GONE)
+            modify(b.calendarGrid, visibility = GONE)
         }
         val monthCalendar = getDateCalendarClone()
         monthCalendar.set(DAY_OF_MONTH, 1)
@@ -80,11 +80,11 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
             onDone = { data: ArrayList<DayEntry> ->
                 if (isSafe && isSameMonth(monthCalendar, getDateCalendar())) {
                     if (calendarView.grid) {
-                        modify(calendarGrid, visibility = VISIBLE)
-                        updateGrid(monthCalendar, data)
+                        modify(b.calendarGrid, visibility = VISIBLE)
+                        updateGrid(monthCalendar, data, b)
                     } else {
-                        modify(calendarList, visibility = VISIBLE)
-                        updateList(data)
+                        modify(b.calendarList, visibility = VISIBLE)
+                        updateList(data, b)
                     }
                 }
             }
@@ -205,11 +205,11 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
         return entries
     }
 
-    private fun updateList(data: ArrayList<DayEntry>) {
-        calendarList.adapter = DayEntryAdapter(data)
+    private fun updateList(data: ArrayList<DayEntry>, b: FragDataCalendarsBinding) {
+        b.calendarList.adapter = DayEntryAdapter(data)
     }
 
-    private fun updateGrid(monthCalendar: Calendar, data: ArrayList<DayEntry>) {
+    private fun updateGrid(monthCalendar: Calendar, data: ArrayList<DayEntry>, b: FragDataCalendarsBinding) {
 
         // Set column headers according to weekday preference.
 
@@ -220,22 +220,22 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
                 altDay -= 7
             }
             when (altDay) {
-                1 -> modifyChild(calendarGrid, dayId, text = "SUN")
-                2 -> modifyChild(calendarGrid, dayId, text = "MON")
-                3 -> modifyChild(calendarGrid, dayId, text = "TUE")
-                4 -> modifyChild(calendarGrid, dayId, text = "WED")
-                5 -> modifyChild(calendarGrid, dayId, text = "THU")
-                6 -> modifyChild(calendarGrid, dayId, text = "FRI")
-                7 -> modifyChild(calendarGrid, dayId, text = "SAT")
+                1 -> modifyChild(b.calendarGrid, dayId, text = "SUN")
+                2 -> modifyChild(b.calendarGrid, dayId, text = "MON")
+                3 -> modifyChild(b.calendarGrid, dayId, text = "TUE")
+                4 -> modifyChild(b.calendarGrid, dayId, text = "WED")
+                5 -> modifyChild(b.calendarGrid, dayId, text = "THU")
+                6 -> modifyChild(b.calendarGrid, dayId, text = "FRI")
+                7 -> modifyChild(b.calendarGrid, dayId, text = "SAT")
             }
         }
 
         // Wipe all days.
         for (row in 1..6) {
             val datesRowId = id("calendarGridDates$row")
-            (calendarGrid.findViewById<View>(datesRowId) as TableRow).removeAllViews()
+            (b.calendarGrid.findViewById<View>(datesRowId) as TableRow).removeAllViews()
             val imagesRowId = id("calendarGridCells$row")
-            (calendarGrid.findViewById<View>(imagesRowId) as TableRow).removeAllViews()
+            (b.calendarGrid.findViewById<View>(imagesRowId) as TableRow).removeAllViews()
         }
 
         val loopCalendar = Calendar.getInstance()
@@ -251,12 +251,12 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
             firstCol -= 7
         }
         for (i in 1 until firstCol) {
-            val dateCell = inflate(R.layout.frag_data_calendars_grid_date, calendarGridDates1, false)
+            val dateCell = inflate(R.layout.frag_data_calendars_grid_date, b.calendarGridDates1, false)
             dateCell.visibility = INVISIBLE
-            calendarGridDates1.addView(dateCell)
-            val cell = inflate(R.layout.frag_data_calendars_grid_cell, calendarGridCells1, false)
+            b.calendarGridDates1.addView(dateCell)
+            val cell = inflate(R.layout.frag_data_calendars_grid_cell, b.calendarGridCells1, false)
             cell.visibility = INVISIBLE
-            calendarGridCells1.addView(cell)
+            b.calendarGridCells1.addView(cell)
         }
 
         run {
@@ -268,8 +268,8 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
                     col -= 7
                 }
 
-                val datesRow = calendarGrid.findViewById<TableRow>(id("calendarGridDates$row"))
-                val cellsRow = calendarGrid.findViewById<TableRow>(id("calendarGridCells$row"))
+                val datesRow = b.calendarGrid.findViewById<TableRow>(id("calendarGridDates$row"))
+                val cellsRow = b.calendarGrid.findViewById<TableRow>(id("calendarGridCells$row"))
 
                 val dateCell = inflate(R.layout.frag_data_calendars_grid_date, datesRow, false)
                 modifyChild(dateCell, calendarGridTitleText, text = loopCalendar.get(DAY_OF_MONTH).toString())
@@ -324,11 +324,11 @@ class CalendarsFragment : AbstractMonthFragment<ArrayList<CalendarsFragment.DayE
             lastCol -= 7
         }
         for (i in lastCol + 1..7) {
-            val datesRow = calendarGrid.findViewById<TableRow>(id("calendarGridDates$row"))
+            val datesRow = b.calendarGrid.findViewById<TableRow>(id("calendarGridDates$row"))
             val dateCell = inflate(R.layout.frag_data_calendars_grid_date, datesRow, false)
             dateCell.visibility = INVISIBLE
             datesRow.addView(dateCell)
-            val imagesRow = calendarGrid.findViewById<TableRow>(id("calendarGridCells$row"))
+            val imagesRow = b.calendarGrid.findViewById<TableRow>(id("calendarGridCells$row"))
             val imageCell = inflate(R.layout.frag_data_calendars_grid_cell, datesRow, false)
             imageCell.visibility = INVISIBLE
             imagesRow.addView(imageCell)

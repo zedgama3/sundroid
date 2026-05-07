@@ -23,7 +23,8 @@ class ButtonDragGestureDetector(private val listener: ButtonDragGestureDetectorL
         return (metrics.densityDpi / 160.0 * size).toInt()
     }
 
-    override fun onFling(e1: MotionEvent, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+    override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+        if (e1 == null) return false
         val dx = e1.x - e2.x
         val dy = e1.y - e2.y
         val vx = abs(velocityX)

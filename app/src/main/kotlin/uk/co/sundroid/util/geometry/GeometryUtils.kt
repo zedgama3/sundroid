@@ -5,6 +5,7 @@ import android.hardware.GeomagneticField
 import uk.co.sundroid.util.prefs.Prefs
 import uk.co.sundroid.util.location.LatitudeLongitude
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.*
 
 enum class Punctuation {
@@ -163,13 +164,13 @@ fun formatBearing(context: Context, bearing: Double, location: LatitudeLongitude
         b -= 360
     }
 
-    val bd = BigDecimal(b).setScale(1, BigDecimal.ROUND_HALF_DOWN)
+    val bd = BigDecimal(b).setScale(1, RoundingMode.HALF_DOWN)
     return "$bd\u00b0"
 
 }
 
 fun formatElevation(elevation: Double): String {
-    val bd = BigDecimal(elevation).setScale(1, BigDecimal.ROUND_HALF_DOWN)
+    val bd = BigDecimal(elevation).setScale(1, RoundingMode.HALF_DOWN)
     return "$bd\u00b0"
 }
 
